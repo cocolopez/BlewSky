@@ -146,12 +146,12 @@ namespace ImplantPlan
                     g.DrawImage(lgImg, W - M - lw, M - 6, lw, lh);
                 }
                 catch (Exception) { }
-                int py = M + 36;
+                double py = M + 36;
                 Action<string, string> PL = (k, v) => { if (!string.IsNullOrWhiteSpace(v)) { T(k + ": " + v, fB, XBrushes.Black, M, py + 10); py += 13; } };
                 PL("Paciente", patient.Name); PL("Documento", patient.Document);
                 PL("Profesional", patient.Professional + (string.IsNullOrWhiteSpace(patient.License) ? "" : "  (Matrícula " + patient.License + ")"));
                 PL("Consultorio", patient.Clinic);
-                int sh = Math.Max(0, py - (M + 36)) + 4;
+                double sh = Math.Max(0, py - (M + 36)) + 4;
                 string src = volumeFolder == "DEMO" ? "Caso de demostración (datos sintéticos)" : volumeFolder;
                 T("Fecha: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"), fB, XBrushes.Black, M, M + 40 + sh);
                 T("Volumen: " + (src.Length > 85 ? "…" + src.Substring(src.Length - 85) : src), fB, XBrushes.Black, M, M + 54 + sh);
