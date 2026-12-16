@@ -5,11 +5,41 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Descomprimir el zip de la raiz y dejar solo el contenido
+        shell: pwsh
+        run: |
+          $zips = @(Get-ChildItem -Path . -Filter *.zip -File)
+          if ($zips.Count -eq 0) { Write-Host "No hay zip en la raiz del repo."; exit 0 }
+          foreach ($zip in $zips) {
+            Write-Host "Descomprimiendo $($zip.Name)"
+            $tmp = Join-Path $env:RUNNER_TEMP ("unz_" + [guid]::NewGuid())
+            Expand-Archive -Path $zip.FullName -DestinationPath $tmp -Force
+            $items = @(Get-ChildItem -Path $tmp -Force)
+            # si el zip trae todo dentro de una sola carpeta, se usa el contenido de esa carpeta
+            if ($items.Count -eq 1 -and $items[0].PSIsContainer -and -not (Test-Path (Join-Path $tmp 'ImplantPlan.csproj'))) {
+              $items = @(Get-ChildItem -Path $items[0].FullName -Force)
+            }
+            foreach ($it in $items) {
+              # el workflow (.github) no se toca: GitHub no permite que un workflow modifique workflows
+              if ($it.Name -eq '.github' -or $it.Name -eq '__MACOSX') { continue }
+              Copy-Item -Path $it.FullName -Destination . -Recurse -Force
+            }
+            Remove-Item -Path $zip.FullName -Force
+          }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Descomprimir zip y dejar el contenido en la raiz del repo"
+          git push origin HEAD:${{ github.ref_name }}
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -35,9 +65,50 @@ jobs:
           }
           Write-Host "Proyecto: $($proj.FullName)"
           dotnet publish $proj.FullName -c Release -r win-x64 --self-contained true -o "$env:GITHUB_WORKSPACE\publish"
+          if ($LASTEXITCODE -ne 0) { throw "Fallo dotnet publish" }
+          "PROJ_DIR=$($proj.DirectoryName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $ver = (Select-String -Path $proj.FullName -Pattern '<Version>(.*)</Version>').Matches[0].Groups[1].Value
+          "APP_VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Subir artefacto
+      - name: Armar version portable (zip)
+        shell: pwsh
+        run: |
+          $stage = "$env:RUNNER_TEMP\Blewsky-portable"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Path "$env:GITHUB_WORKSPACE\publish\*" -Destination $stage -Recurse -Force
+          Set-Content -Path "$stage\portable.flag" -Value "Modo portable: los datos (catalogo, manguitos, modelos STL) se guardan en la carpeta 'datos' junto a Blewsky.exe."
+          Set-Content -Encoding UTF8 -Path "$stage\LEEME-portable.txt" -Value @(
+            "Blewsky - version portable",
+            "",
+            "1. Descomprimi esta carpeta donde quieras (pendrive, escritorio...).",
+            "2. Ejecuta Blewsky.exe. No hace falta instalar nada.",
+            "3. Mientras exista el archivo portable.flag, los datos de usuario se guardan en la carpeta 'datos' de esta misma carpeta.",
+            "   Para migrar a otra PC, copia la carpeta completa.",
+            "",
+            "Software en desarrollo, no validado clinicamente."
+          )
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\dist" | Out-Null
+          Compress-Archive -Path $stage -DestinationPath "$env:GITHUB_WORKSPACE\dist\Blewsky-portable-$env:APP_VERSION.zip" -Force
+
+      - name: Armar instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc "/DAppVersion=$env:APP_VERSION" "/DSourceDir=$env:GITHUB_WORKSPACE\publish" "/DOutDir=$env:GITHUB_WORKSPACE\dist" "$env:PROJ_DIR\installer\Blewsky.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Fallo Inno Setup" }
+
+      - name: Subir instalador
         uses: actions/upload-artifact@v4
         with:
-          name: ImplantPlan-win-x64
-          path: publish
+          name: Blewsky-instalador
+          path: dist/Blewsky-Setup-*.exe
+
+      - name: Subir version portable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blewsky-portable
+          path: dist/Blewsky-portable-*.zip
