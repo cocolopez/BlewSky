@@ -1,0 +1,295 @@
+<Window x:Class="ImplantPlan.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ImplantPlan"
+        xmlns:h="http://helix-toolkit.org/wpf"
+        Title="Blewsky - planificación 3D de implantes" Icon="Assets/icon-256.png" Height="880" Width="1500"
+        Background="#262626" PreviewKeyDown="Window_PreviewKeyDown">
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_Archivo">
+                <MenuItem Header="Abrir carpeta DICOM..." Click="OpenDicom_Click"/>
+                <MenuItem Header="Cargar caso de demostración" Click="Demo_Click"/>
+                <Separator/>
+                <MenuItem Header="Guardar plan..." Click="SavePlan_Click"/>
+                <MenuItem Header="Abrir plan..." Click="OpenPlan_Click"/>
+                <Separator/>
+                <MenuItem Header="Exportar hueso 3D (STL)..." Click="ExportBone_Click"/>
+                <MenuItem Header="Exportar guía quirúrgica (STL)..." Click="ExportGuide_Click"/>
+                <MenuItem Header="Exportar dientes virtuales (STL)..." Click="ExportCrowns_Click"/>
+                <MenuItem Header="Exportar captura de las vistas (PNG)..." Click="ExportShot_Click"/>
+                <MenuItem Header="Datos del paciente y profesional..." Click="Patient_Click"/>
+                <MenuItem Header="Exportar informe (PDF)..." Click="ExportReport_Click"/>
+                <Separator/>
+                <MenuItem Header="Salir" Click="Exit_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Edición">
+                <MenuItem Header="Deshacer (Ctrl+Z)" Click="Undo_Click"/>
+                <MenuItem Header="Rehacer (Ctrl+Y)" Click="Redo_Click"/>
+            </MenuItem>
+            <MenuItem Header="A_yuda">
+                <MenuItem Header="Uso y aviso importante" Click="About_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="StatusText" Text="Listo. Abrí una carpeta DICOM o cargá el caso de demostración."/>
+        </StatusBar>
+
+        <Border DockPanel.Dock="Left" Width="310" Background="#f0f0f0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="8">
+
+                    <GroupBox Header="Visualización" Margin="0,0,0,6">
+                        <StackPanel Margin="4">
+                            <TextBlock Text="Nivel (L)"/>
+                            <Slider x:Name="LevelSlider" Minimum="-1500" Maximum="5000" Value="400" ValueChanged="Win_Changed"/>
+                            <TextBlock Text="Ancho (W)"/>
+                            <Slider x:Name="WidthSlider" Minimum="1" Maximum="6000" Value="2000" ValueChanged="Win_Changed"/>
+                            <Button Content="Ventana automática" Click="AutoWin_Click" Margin="0,4,0,0"/>
+                            <TextBlock Text="Rueda: cambia de corte · Ctrl+rueda: zoom · botón derecho: mover" TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="Herramienta" Margin="0,0,0,6">
+                        <StackPanel Margin="4">
+                            <RadioButton x:Name="ToolNav" Content="Navegar / seleccionar implante" IsChecked="True" GroupName="tool" Tag="Nav" Checked="Tool_Checked"/>
+                            <RadioButton Content="Colocar implante (clic, arrastrar para mover)" GroupName="tool" Tag="Implant" Checked="Tool_Checked"/>
+                            <RadioButton Content="Trazar nervio dentario (clics)" GroupName="tool" Tag="Nerve" Checked="Tool_Checked"/>
+                            <RadioButton Content="Marcar arco dentario (en vista axial)" GroupName="tool" Tag="Arch" Checked="Tool_Checked"/>
+                            <RadioButton Content="Regla (2 clics)" GroupName="tool" Tag="Ruler" Checked="Tool_Checked"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <TextBlock Text="Arcada:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="ArcadaCombo" SelectedIndex="0" Width="170" SelectionChanged="Arcada_Changed">
+                                    <ComboBoxItem Content="Mandíbula (inferior)"/>
+                                    <ComboBoxItem Content="Maxilar (superior)"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="Implantes" Margin="0,0,0,6">
+                        <StackPanel Margin="4">
+                            <ListBox x:Name="ImplantList" Height="80" SelectionChanged="ImplantList_Changed"/>
+                            <TextBlock Text="Modelo de implante" Margin="0,6,0,0"/>
+                            <ComboBox x:Name="ModelCombo" DisplayMemberPath="Display" SelectionChanged="Model_Changed"/>
+                            <WrapPanel Margin="0,3,0,0">
+                                <Button Content="Editar catálogo" Click="EditCatalog_Click" Margin="0,0,4,0" Padding="6,0"/>
+                                <Button Content="Recargar catálogo" Click="ReloadCatalog_Click" Padding="6,0"/>
+                            </WrapPanel>
+                            <TextBlock Text="Manguito (casquillo guía)" Margin="0,6,0,0"/>
+                            <ComboBox x:Name="SleeveCombo" DisplayMemberPath="Name" SelectionChanged="Sleeve_Changed"/>
+                            <WrapPanel Margin="0,3,0,0">
+                                <Button Content="Editar manguitos" Click="EditSleeves_Click" Margin="0,0,4,0" Padding="6,0"/>
+                                <Button Content="Recargar manguitos" Click="ReloadSleeves_Click" Padding="6,0"/>
+                            </WrapPanel>
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="90"/><ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Diámetro (mm)" Grid.Row="0" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="DiaCombo" Grid.Row="0" Grid.Column="1" Margin="0,2" SelectionChanged="Dim_Changed"/>
+                                <TextBlock Text="Longitud (mm)" Grid.Row="1" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="LenCombo" Grid.Row="1" Grid.Column="1" Margin="0,2" SelectionChanged="Dim_Changed"/>
+                                <TextBlock Text="Incl. sagital" Grid.Row="2" VerticalAlignment="Center"/>
+                                <Slider x:Name="TiltXSlider" Grid.Row="2" Grid.Column="1" Minimum="-45" Maximum="45" ValueChanged="Tilt_Changed" TickFrequency="5"/>
+                                <TextBlock Text="Incl. coronal" Grid.Row="3" VerticalAlignment="Center"/>
+                                <Slider x:Name="TiltYSlider" Grid.Row="3" Grid.Column="1" Minimum="-45" Maximum="45" ValueChanged="Tilt_Changed" TickFrequency="5"/>
+                            </Grid>
+                            <TextBlock Text="Flechas: mover (Shift = 1 mm) · RePág/AvPág: altura · Supr: borrar" TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0"/>
+                            <Button Content="Eliminar implante seleccionado" Click="DeleteImplant_Click" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="Prótesis (diente virtual)" Margin="0,0,0,6">
+                        <StackPanel Margin="4">
+                            <CheckBox x:Name="CrownShow" Content="Mostrar diente virtual en 3D" Checked="Crown_Changed" Unchecked="Crown_Changed"/>
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                <TextBlock Text="Mesiodistal (mm)" Grid.Row="0" VerticalAlignment="Center"/>
+                                <TextBox x:Name="CrownMD" Grid.Row="0" Grid.Column="1" Text="7" Margin="6,1,0,1" LostFocus="Crown_Changed"/>
+                                <TextBlock Text="Vestíbulo-lingual (mm)" Grid.Row="1" VerticalAlignment="Center"/>
+                                <TextBox x:Name="CrownVL" Grid.Row="1" Grid.Column="1" Text="8" Margin="6,1,0,1" LostFocus="Crown_Changed"/>
+                                <TextBlock Text="Altura (mm)" Grid.Row="2" VerticalAlignment="Center"/>
+                                <TextBox x:Name="CrownH" Grid.Row="2" Grid.Column="1" Text="10" Margin="6,1,0,1" LostFocus="Crown_Changed"/>
+                            </Grid>
+                            <Button Content="Aplicar estas medidas a todos los implantes" Click="CrownAll_Click" Margin="0,4,0,0"/>
+                            <TextBlock Text="La corona nace en la plataforma del implante y sigue su eje, para ver si la posición es protésicamente correcta. Se exporta desde Archivo." TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="Nervio y arco" Margin="0,0,0,6">
+                        <StackPanel Margin="4">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Diámetro del conducto (mm):" VerticalAlignment="Center"/>
+                                <TextBox x:Name="NerveBox" Text="2.0" Width="40" Margin="6,0,0,0" LostFocus="Param_Changed"/>
+                            </StackPanel>
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button Content="Deshacer punto nervio" Click="UndoNerve_Click" Margin="0,0,4,4"/>
+                                <Button Content="Borrar nervio" Click="ClearNerve_Click" Margin="0,0,4,4"/>
+                                <Button Content="Deshacer punto arco" Click="UndoArch_Click" Margin="0,0,4,4"/>
+                                <Button Content="Borrar arco" Click="ClearArch_Click" Margin="0,0,4,4"/>
+                            </WrapPanel>
+                            <CheckBox x:Name="NerveSortCheck" Content="Ordenar los puntos del nervio a lo largo del arco" IsChecked="True" Margin="0,2,0,2"/>
+                            <Button Content="Ordenar nervio ahora" Click="SortNerve_Click" Margin="0,0,0,4"/>
+                            <Button Content="Detectar nervio entre los puntos (semiautomático)" Click="AutoNerve_Click" Margin="0,0,0,4"/>
+                            <TextBlock Text="Marcá el nervio en el punto de salida (agujero mentoniano) y en el otro extremo del tramo; el programa busca el conducto entre ambos. Revisalo siempre." TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,0,0,4"/>
+                            <TextBlock Text="Panorámica: espesor (mm)" Margin="0,4,0,0"/>
+                            <Slider x:Name="PanoThick" Minimum="1" Maximum="30" Value="12" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Pano_Changed"/>
+                            <ComboBox x:Name="PanoModeCombo" SelectedIndex="0" SelectionChanged="Pano_ModeChanged" Margin="0,2,0,4">
+                                <ComboBoxItem Content="Promedio (tipo radiografía)"/>
+                                <ComboBoxItem Content="MIP (máxima intensidad)"/>
+                            </ComboBox>
+                            <TextBlock Text="1) Marcá el arco en la vista axial. 2) Se generan panorámica y cortes transversales. 3) Recorré el conducto en el transversal / panorámica con la herramienta Nervio." TextWrapping="Wrap" Foreground="#666" FontSize="11"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="Seguridad" Margin="0,0,0,6">
+                        <StackPanel Margin="4">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Distancia mínima al nervio (mm):" VerticalAlignment="Center"/>
+                                <TextBox x:Name="SafetyBox" Text="2.0" Width="40" Margin="6,0,0,0" LostFocus="Param_Changed"/>
+                            </StackPanel>
+                            <TextBlock x:Name="ReportText" Margin="0,6,0,0" TextWrapping="Wrap" FontFamily="Consolas" Text="Sin implantes."/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="Escaneo intraoral (STL)" Margin="0,0,0,6">
+                        <StackPanel Margin="4">
+                            <Button Content="Importar escaneo (STL)..." Click="ImportScan_Click"/>
+                            <ToggleButton x:Name="LandmarkToggle" Content="1) Marcar puntos en el CBCT (vista 3D)" Margin="0,4,0,0" Checked="Landmark_Toggled" Unchecked="Landmark_Toggled"/>
+                            <Button Content="2) Marcar en el escaneo y alinear..." Click="AlignScan_Click" Margin="0,4,0,0"/>
+                            <CheckBox x:Name="IcpCheck" Content="Refinar con ICP" IsChecked="True" Margin="0,4,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <TextBlock Text="Ignorar metal sobre (HU):" VerticalAlignment="Center"/>
+                                <TextBox x:Name="MetalBox" Text="2500" Width="50" Margin="6,0,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="ScanContourCheck" Content="Contorno del escaneo en los cortes" IsChecked="True" Margin="0,4,0,0" Checked="Contour_Changed" Unchecked="Contour_Changed"/>
+                            <CheckBox x:Name="ErrMapCheck" Content="Mapa de error (verde = calza, rojo = lejos)" Margin="0,4,0,0" Checked="ErrMap_Changed" Unchecked="ErrMap_Changed"/>
+                            <TextBlock Text="Ajuste fino del escaneo" Margin="0,6,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                <ComboBox x:Name="NudgeAxis" Width="50" SelectedIndex="0">
+                                    <ComboBoxItem Content="X"/><ComboBoxItem Content="Y"/><ComboBoxItem Content="Z"/>
+                                </ComboBox>
+                                <TextBox x:Name="NudgeStep" Text="0.2" Width="40" Margin="6,0,0,0"/>
+                                <TextBlock Text="mm / °" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                            </StackPanel>
+                            <WrapPanel Margin="0,3,0,0">
+                                <Button Content="Mover −" Tag="T-" Click="Nudge_Click" Margin="0,0,4,4" Padding="6,0"/>
+                                <Button Content="Mover +" Tag="T+" Click="Nudge_Click" Margin="0,0,4,4" Padding="6,0"/>
+                                <Button Content="Girar −" Tag="R-" Click="Nudge_Click" Margin="0,0,4,4" Padding="6,0"/>
+                                <Button Content="Girar +" Tag="R+" Click="Nudge_Click" Margin="0,0,4,4" Padding="6,0"/>
+                            </WrapPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <TextBlock Text="Holgura de la guía (mm):" VerticalAlignment="Center"/>
+                                <TextBox x:Name="ClearBox" Text="0.2" Width="40" Margin="6,0,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="ShowScan" Content="Mostrar escaneo" IsChecked="True" Margin="0,4,0,0" Checked="Show_Changed" Unchecked="Show_Changed"/>
+                            <Button Content="Quitar escaneo" Click="ClearScan_Click" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="ScanStatus" Text="Sin escaneo. Con un escaneo alineado, la guía se diseña sobre él." TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="Guía: ventanas, texto y retención" Margin="0,0,0,6">
+                        <StackPanel Margin="4">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Radio de ventana (mm):" VerticalAlignment="Center"/>
+                                <TextBox x:Name="WinRadius" Text="3" Width="40" Margin="6,0,0,0"/>
+                            </StackPanel>
+                            <ToggleButton x:Name="WinToggle" Content="Marcar ventana de inspección (clic en la guía 3D)" Margin="0,4,0,0" Checked="PickMode_Toggled" Unchecked="PickMode_Toggled"/>
+                            <Button Content="Borrar ventanas" Click="ClearWindows_Click" Margin="0,4,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <TextBlock Text="Texto:" VerticalAlignment="Center"/>
+                                <TextBox x:Name="EngraveBox" Text="" Width="90" Margin="6,0,0,0"/>
+                                <TextBlock Text="alto (mm):" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                <TextBox x:Name="EngraveSize" Text="4" Width="30" Margin="4,0,0,0"/>
+                            </StackPanel>
+                            <ToggleButton x:Name="TextToggle" Content="Ubicar texto grabado (clic en la guía 3D)" Margin="0,4,0,0" Checked="PickMode_Toggled" Unchecked="PickMode_Toggled"/>
+                            <Button Content="Quitar texto" Click="ClearText_Click" Margin="0,4,0,0"/>
+                            <TextBlock Text="Dirección de inserción" Margin="0,6,0,0"/>
+                            <ComboBox x:Name="InsertCombo" SelectedIndex="0">
+                                <ComboBoxItem Content="Vertical oclusal"/>
+                                <ComboBoxItem Content="Eje promedio de los implantes"/>
+                                <ComboBoxItem Content="Mejor dirección calculada (tras analizar)"/>
+                            </ComboBox>
+                            <CheckBox x:Name="BlockoutCheck" Content="Bloquear socavados al generar la guía (con escaneo)" Margin="0,4,0,0"/>
+                            <Button Content="Analizar retención" Click="Retention_Click" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="RetentionText" TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0" Text="Necesita un escaneo alineado. Las zonas con socavado se marcan en rojo sobre el escaneo."/>
+                            <TextBlock Text="Las ventanas y el texto se aplican al volver a generar la guía." TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="3D y guía quirúrgica" Margin="0,0,0,6">
+                        <StackPanel Margin="4">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Umbral hueso (HU):" VerticalAlignment="Center"/>
+                                <TextBox x:Name="ThrBox" Text="300" Width="50" Margin="6,0,0,0"/>
+                                <Button Content="Regenerar 3D" Click="GenBone_Click" Margin="6,0,0,0" Padding="6,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <TextBlock Text="Espesor de la guía (mm):" VerticalAlignment="Center"/>
+                                <TextBox x:Name="ThickBox" Text="3.0" Width="40" Margin="6,0,0,0"/>
+                            </StackPanel>
+                            <Button Content="Generar guía quirúrgica" Click="GenGuide_Click" Margin="0,6,0,0"/>
+                            <CheckBox x:Name="ShowBone" Content="Mostrar hueso" IsChecked="True" Margin="0,6,0,0" Checked="Show_Changed" Unchecked="Show_Changed"/>
+                            <CheckBox x:Name="ShowGuide" Content="Mostrar guía" IsChecked="True" Checked="Show_Changed" Unchecked="Show_Changed"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <Grid x:Name="ViewsGrid" Background="#262626">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/><RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Grid.Column="0" BorderBrush="#444" BorderThickness="1" Margin="1">
+                <local:SliceView x:Name="AxialView"/>
+            </Border>
+            <Border Grid.Row="0" Grid.Column="1" BorderBrush="#444" BorderThickness="1" Margin="1">
+                <local:SliceView x:Name="CoronalView"/>
+            </Border>
+            <Border Grid.Row="1" Grid.Column="0" BorderBrush="#444" BorderThickness="1" Margin="1">
+                <local:SliceView x:Name="SagittalView"/>
+            </Border>
+            <Border Grid.Row="1" Grid.Column="1" BorderBrush="#444" BorderThickness="1" Margin="1">
+                <TabControl x:Name="Tabs" SelectionChanged="Tabs_Changed">
+                    <TabItem Header="3D">
+                        <h:HelixViewport3D x:Name="View3D" ModelUpDirection="0,0,1" Background="#1a1a1a" ShowCoordinateSystem="True" MouseLeftButtonDown="View3D_MouseDown"/>
+                    </TabItem>
+                    <TabItem Header="Panorámica">
+                        <local:SliceView x:Name="PanoView"/>
+                    </TabItem>
+                    <TabItem Header="Transversal">
+                        <local:SliceView x:Name="CrossView"/>
+                    </TabItem>
+                    <TabItem x:Name="VolTab" Header="Volumen 3D">
+                        <Grid x:Name="VolHost" Background="#1a1a1a" MouseLeftButtonDown="VolHost_MouseDown" MouseMove="VolHost_MouseMove" MouseLeftButtonUp="VolHost_MouseUp" MouseWheel="VolHost_Wheel">
+                            <Image x:Name="VolImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Background="#99000000" Width="190">
+                                <ComboBox x:Name="VolMode" SelectedIndex="0" Margin="4" SelectionChanged="VolMode_Changed">
+                                    <ComboBoxItem Content="Hueso sombreado"/>
+                                    <ComboBoxItem Content="Piel + hueso (composición)"/>
+                                    <ComboBoxItem Content="MIP (máxima intensidad)"/>
+                                </ComboBox>
+                                <TextBlock Text="Umbral del hueso (HU)" Foreground="White" Margin="4,2,4,0"/>
+                                <Slider x:Name="VolThr" Minimum="-300" Maximum="2500" Value="300" Margin="4,0,4,2" ValueChanged="VolParam_Changed"/>
+                                <TextBlock Text="Arrastrar: girar · Rueda: zoom" Foreground="#ccc" FontSize="11" Margin="4,0,4,4"/>
+                            </StackPanel>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

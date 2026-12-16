@@ -1,0 +1,51 @@
+; Instalador de Blewsky (Inno Setup 6). Se compila desde GitHub Actions:
+;   ISCC /DAppVersion=0.2.0 /DSourceDir=<carpeta publish> /DOutDir=<salida> Blewsky.iss
+#ifndef AppVersion
+  #define AppVersion "0.2.0"
+#endif
+#ifndef SourceDir
+  #define SourceDir "..\publish"
+#endif
+#ifndef OutDir
+  #define OutDir "..\dist"
+#endif
+
+[Setup]
+AppId={{B7E1C0A2-5D3F-4B7A-9C11-2E6B1B1A0F5D}
+AppName=Blewsky
+AppVersion={#AppVersion}
+AppVerName=Blewsky {#AppVersion}
+AppPublisher=Blewsky
+DefaultDirName={autopf}\Blewsky
+DefaultGroupName=Blewsky
+DisableProgramGroupPage=yes
+UninstallDisplayIcon={app}\Blewsky.exe
+SetupIconFile=icon.ico
+OutputDir={#OutDir}
+OutputBaseFilename=Blewsky-Setup-{#AppVersion}
+Compression=lzma2
+SolidCompression=yes
+ArchitecturesAllowed=x64
+ArchitecturesInstallIn64BitMode=x64
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+WizardStyle=modern
+WizardImageFile=wizard.bmp,wizard@2x.bmp
+WizardSmallImageFile=wizard-small.bmp,wizard-small@2x.bmp
+
+[Languages]
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; GroupDescription: "Accesos directos:"
+
+[Files]
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\Blewsky"; Filename: "{app}\Blewsky.exe"
+Name: "{group}\Desinstalar Blewsky"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Blewsky"; Filename: "{app}\Blewsky.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\Blewsky.exe"; Description: "Abrir Blewsky"; Flags: nowait postinstall skipifsilent

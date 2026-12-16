@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Blewsky</AssemblyName>
+    <Product>Blewsky</Product>
+    <Description>Planificación 3D de implantes</Description>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <RootNamespace>ImplantPlan</RootNamespace>
+    <Version>0.2.0</Version>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\*.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="fo-dicom" Version="5.*" />
+    <PackageReference Include="fo-dicom.Codecs" Version="5.*" />
+    <PackageReference Include="HelixToolkit.Wpf" Version="2.*" />
+    <PackageReference Include="PDFsharp-wpf" Version="6.1.1" />
+  </ItemGroup>
+
+</Project>
