@@ -20,9 +20,18 @@ jobs:
         run: |
           $proj = Get-ChildItem -Recurse -Filter ImplantPlan.csproj | Select-Object -First 1
           if (-not $proj) {
+            # Si el repo contiene el zip sin descomprimir, se descomprime aca
+            $zip = Get-ChildItem -Recurse -File -Filter *.zip | Select-Object -First 1
+            if ($zip) {
+              Write-Host "Descomprimiendo $($zip.FullName)"
+              Expand-Archive -Path $zip.FullName -DestinationPath "$env:RUNNER_TEMP\src" -Force
+              $proj = Get-ChildItem -Path "$env:RUNNER_TEMP\src" -Recurse -Filter ImplantPlan.csproj | Select-Object -First 1
+            }
+          }
+          if (-not $proj) {
             Write-Host "No se encontro ImplantPlan.csproj. Archivos del repositorio:"
             Get-ChildItem -Recurse -File | Where-Object { $_.FullName -notmatch '\\.git\\' } | Select-Object -First 80 -ExpandProperty FullName
-            throw "Falta ImplantPlan.csproj en el repositorio"
+            throw "Falta ImplantPlan.csproj"
           }
           Write-Host "Proyecto: $($proj.FullName)"
           dotnet publish $proj.FullName -c Release -r win-x64 --self-contained true -o "$env:GITHUB_WORKSPACE\publish"
