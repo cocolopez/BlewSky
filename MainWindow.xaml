@@ -50,6 +50,8 @@
                         <Separator/>
                         <MenuItem Header="Guardar plan..." Click="SavePlan_Click"/>
                         <MenuItem Header="Abrir plan..." Click="OpenPlan_Click"/>
+                        <MenuItem Header="Guardar proyecto completo (.bsproj)..." Click="SaveBsProj_Click"/>
+                        <MenuItem Header="Abrir proyecto (.bsproj)..." Click="OpenBsProj_Click"/>
                         <Separator/>
                         <MenuItem Header="Exportar hueso 3D (STL)..." Click="ExportBone_Click"/>
                         <MenuItem Header="Exportar guía quirúrgica (STL)..." Click="ExportGuide_Click"/>
@@ -97,12 +99,13 @@
                     </MenuItem>
                     <MenuItem Header="_Paneles">
                         <MenuItem Header="Asistente" Click="PanelTab_Click" Tag="0"/>
-                        <MenuItem Header="Opciones" Click="PanelTab_Click" Tag="1"/>
-                        <MenuItem Header="Proyecto" Click="PanelTab_Click" Tag="2"/>
+                        <MenuItem Header="Opciones" Click="PanelTab_Click" Tag="2"/>
+                        <MenuItem Header="Proyecto" Click="PanelTab_Click" Tag="1"/>
+                        <MenuItem Header="Registro de errores (panel inferior)" Click="ShowErrorLog_Click"/>
                         <Separator/>
                         <MenuItem Header="Mostrar / ocultar el panel derecho" Click="TogglePanel_Click"/>
                     </MenuItem>
-                    <MenuItem Header="_Implantes">
+                    <MenuItem x:Name="MenuImplantes" Header="_Implantes">
                         <MenuItem Header="Agregar implante..." Click="AddImplant_Click"/>
                         <MenuItem Header="Colocar implante (herramienta)" Click="TbTool_Click" Tag="Implant"/>
                         <Separator/>
@@ -111,18 +114,18 @@
                         <Separator/>
                         <MenuItem Header="Eliminar implante seleccionado" Click="DeleteImplant_Click"/>
                     </MenuItem>
-                    <MenuItem Header="_Dientes virtuales">
+                    <MenuItem x:Name="MenuDientes" Header="_Dientes virtuales">
                         <MenuItem Header="Mostrar / ocultar dientes virtuales en 3D" Click="ToggleOpt_Click" Tag="Crown"/>
                         <MenuItem Header="Exportar dientes virtuales (STL)..." Click="ExportCrowns_Click"/>
                     </MenuItem>
-                    <MenuItem Header="_Módulo">
-                        <MenuItem Header="✔  Planificación de implantes" IsEnabled="False"/>
-                        <Separator/>
+                    <MenuItem x:Name="MenuModulo" Header="_Módulo">
+                        <Separator x:Name="MenuModuloSep"/>
                         <MenuItem Header="Guía quirúrgica: generar" Click="GenGuide_Click"/>
                         <MenuItem Header="Informe en PDF..." Click="ExportReport_Click"/>
                     </MenuItem>
                     <MenuItem Header="A_yuda">
                         <MenuItem Header="Uso y aviso importante" Click="About_Click"/>
+                        <MenuItem Header="Registro de errores" Click="ShowErrorLog_Click"/>
                     </MenuItem>
                 </Menu>
                 <ComboBox x:Name="ModeCombo" Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120" Margin="0,2,14,2" WindowChrome.IsHitTestVisibleInChrome="True" SelectedIndex="0" SelectionChanged="Mode_Changed" ToolTip="Avanzado: barra de herramientas completa. Básico: solo menús y asistente.">
@@ -132,9 +135,20 @@
             </Grid>
         </Border>
 
+        <!-- ===== Selector de módulos (como en Blue Sky Plan) ===== -->
+        <Border x:Name="ModuleRow" DockPanel.Dock="Top" Background="#0B1626" BorderBrush="#1C3350" BorderThickness="0,0,0,1">
+            <StackPanel x:Name="ModuleBar" Orientation="Horizontal" Margin="8,4,8,4"/>
+        </Border>
+
         <StatusBar DockPanel.Dock="Bottom">
+            <StatusBarItem DockPanel.Dock="Right">
+                <TextBlock x:Name="ErrorBadge" Visibility="Collapsed" Cursor="Hand" FontWeight="SemiBold" Foreground="#FFD27A" MouseLeftButtonUp="ErrorBadge_Click" ToolTip="Hubo errores. Clic para ver el registro."/>
+            </StatusBarItem>
             <TextBlock x:Name="StatusText" Text="Listo. Abrí una carpeta DICOM o cargá el caso de demostración."/>
         </StatusBar>
+
+        <!-- panel inferior con el registro de errores (se abre desde la barra de estado o Ayuda) -->
+        <Border x:Name="ErrorLogHost" DockPanel.Dock="Bottom" Height="190" Visibility="Collapsed" Background="#0E1A2B" BorderBrush="#24405F" BorderThickness="0,1,0,0"/>
 
         <!-- ===== Fila 2: barra de herramientas con íconos de colores ===== -->
         <Border x:Name="ToolbarRow" DockPanel.Dock="Top" BorderBrush="#24405F" BorderThickness="0,0,0,1">
@@ -225,7 +239,7 @@
         </Border>
 
         <!-- ===== Fila 3: asistente + pasos ===== -->
-        <Border DockPanel.Dock="Top" Background="#0E1A2B" BorderBrush="#24405F" BorderThickness="0,0,0,1">
+        <Border x:Name="WizardRow" DockPanel.Dock="Top" Background="#0E1A2B" BorderBrush="#24405F" BorderThickness="0,0,0,1">
             <Grid Height="46" Margin="8,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -256,7 +270,7 @@
 
         <Border x:Name="RightPanel" DockPanel.Dock="Right" Width="330" Background="#0E1A2B" BorderBrush="#24405F" BorderThickness="1,0,0,0">
             <TabControl x:Name="RightTabs">
-                <TabItem Header="Asistente">
+                <TabItem x:Name="TabAsistente" Header="Asistente">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0E1A2B">
                         <StackPanel Margin="10">
                             <Border Background="{StaticResource AccentDeep}" CornerRadius="3" Padding="8,4">
@@ -282,7 +296,7 @@
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
-                <TabItem Header="Proyecto">
+                <TabItem x:Name="TabProyecto" Header="Proyecto">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0E1A2B">
                         <StackPanel Margin="8">
                             <TextBlock Text="Proyecto abierto" Foreground="#9FB6D3" FontWeight="SemiBold"/>
@@ -297,7 +311,7 @@
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
-                <TabItem Header="Opciones">
+                <TabItem x:Name="TabOpciones" Header="Opciones">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0E1A2B">
                         <StackPanel Margin="8">
 
@@ -743,6 +757,9 @@
                     </DockPanel>
                 </Border>
             </Grid>
+
+            <!-- capa de "próximamente" para los módulos que todavía no están hechos -->
+            <Grid x:Name="ComingSoonHost" Grid.RowSpan="3" Visibility="Collapsed" Background="#0A1424" Panel.ZIndex="60"/>
 
             <!-- capa para ver una vista maximizada (doble clic o tecla M) -->
             <Grid x:Name="MaxHost" Grid.RowSpan="3" Visibility="Collapsed" Background="#0A1424" Panel.ZIndex="50">

@@ -11,7 +11,12 @@ namespace ImplantPlan
         /// <summary>Lee un STL (binario o ASCII) y suelda vértices repetidos (precisión 1 µm).</summary>
         public static TriMesh Read(string path)
         {
-            var bytes = File.ReadAllBytes(path);
+            return Read(File.ReadAllBytes(path));
+        }
+
+        /// <summary>Igual que Read(path) pero desde los bytes del archivo (por ejemplo, desde dentro de un .bsproj).</summary>
+        public static TriMesh Read(byte[] bytes)
+        {
             bool binary = false;
             if (bytes.Length >= 84)
             {
@@ -68,7 +73,7 @@ namespace ImplantPlan
         }
     }
 
-    public static class MeshOps
+    public static partial class MeshOps
     {
         /// <summary>Simplifica por agrupación de vértices en celdas de 'cell' mm.</summary>
         public static TriMesh Cluster(TriMesh m, double cell)

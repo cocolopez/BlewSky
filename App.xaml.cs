@@ -13,6 +13,13 @@ namespace ImplantPlan
             // barra de título con los colores del programa en todas las ventanas
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler((s, a) => { var w = s as Window; if (w != null) DwmHelper.Apply(w); }));
+            // Registro de errores: las excepciones no controladas se anotan y el programa sigue abierto
+            ErrorLog.InstallGlobalHandlers();
+            DispatcherUnhandledException += (s, a) =>
+            {
+                ErrorLog.Add(a.Exception, "Interfaz");
+                a.Handled = true;
+            };
             try
             {
                 // Códecs nativos: JPEG, JPEG-LS, JPEG 2000, RLE (series DICOM comprimidas)
@@ -22,6 +29,7 @@ namespace ImplantPlan
             }
             catch (Exception ex)
             {
+                ErrorLog.Add(ex, "Códecs DICOM");
                 MessageBox.Show("No se pudieron cargar los códecs DICOM (las series comprimidas no se podrán abrir):\n" + ex.Message,
                     "ImplantPlan", MessageBoxButton.OK, MessageBoxImage.Warning);
             }

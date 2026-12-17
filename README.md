@@ -86,3 +86,19 @@ Doble clic sobre un corte (con la herramienta Navegar) o sobre el 3D, o la tecla
 - **Planes .iplan**: se listan y se abren con un clic.
 
 La clasificación usa los nombres de archivo y carpeta (pano, ceph/lateral, guía, corona, escaneo…).
+
+## Módulos (selector en la barra superior)
+Debajo del menú hay una fila con los módulos: **Implantes, Ortodoncia, IBT, Férulas, Prótesis removible, Coronas y Herramientas** (también en el menú *Módulo*). Cada módulo muestra sus propias pestañas, barras y menús. Hoy solo **Implantes** está activo; los demás muestran una pantalla de "Próximamente" con lo que van a incluir. La lista de módulos está en `Core/Modules.cs`.
+
+## Proyecto completo (.bsproj)
+**Archivo → Guardar proyecto completo (.bsproj)** guarda en un solo archivo el módulo activo, la referencia al DICOM (la carpeta y el tamaño de vóxel; el DICOM **no** se copia), el plan (el mismo contenido que un `.iplan`: implantes, nervio, arco, paciente, ventanas, curva, transformación del escaneo) y las mallas (escaneo original, guía y modelos del proyecto, en STL binario). Es un zip: se puede abrir con cualquier programa de zip (`plan.json` + carpeta `meshes/`). **Archivo → Abrir proyecto (.bsproj)** lo restaura; si la carpeta del DICOM cambió de lugar, pregunta dónde está. El hueso 3D no se guarda: se vuelve a generar del CBCT. Los `.bsproj` que estén dentro de una carpeta de proyecto aparecen en la pestaña *Proyecto*.
+
+## Registro de errores
+Si el programa tiene una excepción que no estaba prevista, ya no se cierra: el error se anota y aparece **⚠ N errores** en la barra de estado. Un clic abre el panel inferior con la lista y el detalle (también en *Ayuda → Registro de errores*), con botones para copiar todo, limpiar y abrir la carpeta donde se guarda un archivo por día (`registro\errores-AAAAMMDD.log` dentro de la carpeta de datos; se borran los de más de 30 días).
+
+## Código compartido (carpeta Core/)
+Servicios sin interfaz, que van a usar los módulos nuevos (ver `docs/CORE.md`): `MeshOps` (unión simple, booleanas por vóxeles, offset, suavizado Laplaciano/Taubin, soldar vértices, estadísticas y control de malla hermética), `UndoRedo` (pila genérica y `MeshHistory` para editar mallas), `BsProject` (formato .bsproj), `ErrorLog` y `Modules`.
+
+## Aspecto de la interfaz (estilo "Apple")
+La ventana principal usa el aspecto de la versión *bs-apple*: barra de título propia con los botones **rojo / amarillo / verde** (cerrar, minimizar, maximizar), esquinas redondeadas, tarjetas y pestañas tipo píldora, sliders estilo iOS, menús desplegables de vidrio con sombra, botón principal azul (`AccentBtn`) y barra de estado discreta. Los diálogos usan la fuente *Segoe UI Variable* y la barra de título nativa pintada con los colores del programa (`DwmHelper.cs`). El instalador también se actualizó (textos, colores de títulos, imágenes y aviso en RTF).
+Los módulos (Implantes, Ortodoncia, ...) usan las mismas pestañas de píldora (`ModuleTab` en `Theme.xaml`). Detalle de los cambios en `docs/INTERFAZ.md`.

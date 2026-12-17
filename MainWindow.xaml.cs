@@ -99,6 +99,7 @@ namespace ImplantPlan
             BuildLut();
             ready = true;
             InitWizard();
+            InitCore();
             Rebuild3D();
         }
 
@@ -217,6 +218,7 @@ namespace ImplantPlan
             }
             catch (Exception ex)
             {
+                ErrorLog.Add(ex, "Cargar DICOM");
                 MessageBox.Show(this, ex.Message, "Error al cargar DICOM", MessageBoxButton.OK, MessageBoxImage.Error);
                 SetStatus("Error al cargar.");
             }
@@ -1075,7 +1077,7 @@ namespace ImplantPlan
                 View3D.ZoomExtents();
                 SetStatus("Hueso 3D listo (" + (m.T.Count / 3) + " triángulos).");
             }
-            catch (Exception ex) { SetStatus("No se pudo generar el 3D: " + ex.Message); }
+            catch (Exception ex) { ErrorLog.Add(ex, "Generar hueso 3D"); SetStatus("No se pudo generar el 3D: " + ex.Message); }
         }
 
         async void GenBone_Click(object sender, RoutedEventArgs e)
@@ -1556,6 +1558,7 @@ namespace ImplantPlan
             }
             catch (Exception ex)
             {
+                ErrorLog.Add(ex, "Generar guía");
                 MessageBox.Show(this, ex.Message, "No se pudo generar la guía", MessageBoxButton.OK, MessageBoxImage.Warning);
                 SetStatus("Guía no generada.");
             }
@@ -1683,7 +1686,7 @@ namespace ImplantPlan
             SavePlanTo(dlg.FileName);
         }
 
-        void SavePlanTo(string planFile)
+        PlanDto BuildPlan()
         {
             var plan = new PlanDto { VolumeFolder = volumeFolder, NerveDia = Num(NerveBox, 2.0) };
             foreach (var im in implants)
@@ -1702,6 +1705,12 @@ namespace ImplantPlan
                 for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) plan.ScanR[i * 3 + j] = scanXf.R[i, j];
                 plan.ScanT = (double[])scanXf.T.Clone();
             }
+            return plan;
+        }
+
+        void SavePlanTo(string planFile)
+        {
+            var plan = BuildPlan();
             File.WriteAllText(planFile, JsonSerializer.Serialize(plan, new JsonSerializerOptions { WriteIndented = true }));
             SetStatus("Plan guardado: " + planFile);
         }
@@ -1719,10 +1728,19 @@ namespace ImplantPlan
             {
                 var plan = JsonSerializer.Deserialize<PlanDto>(File.ReadAllText(path));
                 if (plan == null) throw new Exception("Archivo de plan vacío.");
+                await ApplyPlan(plan, path, null);
+            }
+            catch (Exception ex) { ErrorLog.Add(ex, "Abrir plan"); MessageBox.Show(this, ex.Message, "No se pudo abrir el plan", MessageBoxButton.OK, MessageBoxImage.Error); }
+        }
+
+        /// <summary>Aplica un plan ya leído (de un .iplan o de un .bsproj). 'embeddedScan' es el escaneo guardado dentro de un .bsproj (null = leerlo del disco). Devuelve false si no se pudo aplicar.</summary>
+        async Task<bool> ApplyPlan(PlanDto plan, string label, TriMesh embeddedScan)
+        {
+            {
                 if (plan.VolumeFolder == "DEMO") { if (vol == null || volumeFolder != "DEMO") await LoadDemoAsync(); }
                 else if (!string.IsNullOrEmpty(plan.VolumeFolder) && Directory.Exists(plan.VolumeFolder) && (vol == null || volumeFolder != plan.VolumeFolder))
                     await LoadDicomAsync(plan.VolumeFolder);
-                if (vol == null) { MessageBox.Show(this, "No se encontró la carpeta DICOM del plan. Abrí el volumen primero y luego el plan."); return; }
+                if (vol == null) { MessageBox.Show(this, "No se encontró la carpeta DICOM del plan. Abrí el volumen primero y luego el plan."); return false; }
 
                 implants.Clear(); nerve.Clear(); arch.Clear(); sel = null; ResetPhase2();
                 foreach (var d in plan.Implants)
@@ -1742,12 +1760,12 @@ namespace ImplantPlan
                 string scanMsg = "";
                 if (!string.IsNullOrEmpty(plan.ScanPath) && plan.ScanR != null && plan.ScanR.Length == 9 && plan.ScanT != null && plan.ScanT.Length == 3)
                 {
-                    if (File.Exists(plan.ScanPath))
+                    if (embeddedScan != null || File.Exists(plan.ScanPath))
                     {
                         try
                         {
                             var sp = plan.ScanPath;
-                            scanOrig = await Task.Run(() => ScanReader.Read(sp));
+                            scanOrig = embeddedScan ?? await Task.Run(() => ScanReader.Read(sp));
                             scanPath = sp;
                             var xf0 = new RigidTransform();
                             for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) xf0.R[i, j] = plan.ScanR[i * 3 + j];
@@ -1755,7 +1773,7 @@ namespace ImplantPlan
                             SetScanWorld(xf0);
                             scanMsg = " Escaneo restaurado.";
                         }
-                        catch (Exception) { scanMsg = " No se pudo leer el escaneo guardado."; }
+                        catch (Exception exs) { ErrorLog.Add(exs, "Abrir plan: escaneo"); scanMsg = " No se pudo leer el escaneo guardado."; }
                     }
                     else scanMsg = " No se encontró el archivo del escaneo: " + plan.ScanPath;
                 }
@@ -1766,9 +1784,9 @@ namespace ImplantPlan
                 RefreshImplantList(); UpdateSelectionControls();
                 ResetUndo();
                 RefreshAll(false); Rebuild3D();
-                SetStatus("Plan abierto: " + path + scanMsg);
+                SetStatus("Plan abierto: " + label + scanMsg);
+                return true;
             }
-            catch (Exception ex) { MessageBox.Show(this, ex.Message, "No se pudo abrir el plan", MessageBoxButton.OK, MessageBoxImage.Error); }
         }
 
         // =====================================================================

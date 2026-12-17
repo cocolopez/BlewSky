@@ -103,7 +103,7 @@ namespace ImplantPlan
                     pc.Meshes.Add(new ProjectMesh { Path = f, Name = name, Size = new FileInfo(f).Length, Kind = ClassifyMesh(RelText(root, f)) });
                     continue;
                 }
-                if (string.Equals(ext, ".iplan", StringComparison.OrdinalIgnoreCase)) { pc.Plans.Add(f); continue; }
+                if (string.Equals(ext, ".iplan", StringComparison.OrdinalIgnoreCase) || string.Equals(ext, BsProjectFile.Extension, StringComparison.OrdinalIgnoreCase)) { pc.Plans.Add(f); continue; }
                 if (ImgExt.Contains(ext))
                 {
                     long len = 0; try { len = new FileInfo(f).Length; } catch (Exception) { }

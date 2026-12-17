@@ -136,7 +136,13 @@ namespace ImplantPlan
 
         public static void WriteStl(string path, TriMesh m, string name)
         {
-            using (var bw = new BinaryWriter(File.Create(path)))
+            using (var fs = File.Create(path)) WriteStl(fs, m, name);
+        }
+
+        /// <summary>Escribe un STL binario en un stream (no lo cierra).</summary>
+        public static void WriteStl(Stream stream, TriMesh m, string name)
+        {
+            using (var bw = new BinaryWriter(stream, System.Text.Encoding.UTF8, true))
             {
                 var header = new byte[80];
                 var nb = System.Text.Encoding.ASCII.GetBytes(name ?? "ImplantPlan");

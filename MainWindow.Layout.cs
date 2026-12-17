@@ -248,7 +248,7 @@ namespace ImplantPlan
         void Mode_Changed(object sender, SelectionChangedEventArgs e)
         {
             if (ToolbarRow == null || ModeCombo == null) return;
-            ToolbarRow.Visibility = ModeCombo.SelectedIndex == 1 ? Visibility.Collapsed : Visibility.Visible;
+            ApplyModuleChrome();
         }
 
         bool isFull; WindowStyle prevStyle; WindowState prevState; ResizeMode prevResize;

@@ -56,6 +56,7 @@ namespace ImplantPlan
             }
             catch (Exception ex)
             {
+                ErrorLog.Add(ex, "Explorar carpeta del proyecto");
                 MessageBox.Show(this, ex.Message, "No se pudo explorar la carpeta", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
@@ -92,7 +93,7 @@ namespace ImplantPlan
                         SetStatus("Leyendo modelos 3D " + (++i) + "/" + pc.Meshes.Count + ": " + pm.Name);
                         TriMesh mesh = null;
                         try { var path = pm.Path; mesh = await Task.Run(() => ScanReader.Read(path)); }
-                        catch (Exception) { badMesh++; continue; }
+                        catch (Exception exm) { ErrorLog.Add(exm, "Leer modelo 3D: " + pm.Name); badMesh++; continue; }
                         if (mesh == null || mesh.T.Count == 0) { badMesh++; continue; }
                         okMesh++;
                         bool asScan = !scanSet && (pm.Kind == MeshKind.Escaneo ||
@@ -111,7 +112,7 @@ namespace ImplantPlan
             BuildProjectPanels();
             Rebuild3D();
             RightPanel.Visibility = Visibility.Visible;
-            RightTabs.SelectedIndex = 2;
+            RightTabs.SelectedItem = TabProyecto;
             SetStatus("Proyecto cargado: " + ProjSummaryText.Text);
 
             if (pc.Images.Count > 0)
@@ -175,11 +176,16 @@ namespace ImplantPlan
                 ProjMeshPanel.Children.Add(row);
             }
 
-            if (pc.Plans.Count == 0) ProjPlansPanel.Children.Add(Note("No se encontraron planes (.iplan)."));
+            if (pc.Plans.Count == 0) ProjPlansPanel.Children.Add(Note("No se encontraron planes (.iplan) ni proyectos (.bsproj)."));
             foreach (var pl in pc.Plans)
             {
                 var b = new Button { Content = Path.GetFileName(pl), ToolTip = pl, Margin = new Thickness(0, 1, 0, 1), HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(6, 3, 6, 3), Tag = pl };
-                b.Click += async (s, e) => await OpenPlanFile((string)((Button)s).Tag);
+                b.Click += async (s, e) =>
+                {
+                    string f = (string)((Button)s).Tag;
+                    if (f.EndsWith(BsProjectFile.Extension, StringComparison.OrdinalIgnoreCase)) await OpenBsProjFile(f);
+                    else await OpenPlanFile(f);
+                };
                 ProjPlansPanel.Children.Add(b);
             }
         }
@@ -201,7 +207,7 @@ namespace ImplantPlan
                 RightTabs.SelectedIndex = 0;
                 SetStatus("Escaneo cargado: " + pmod.Info.Name + ". Seguí con los pasos de alineación.");
             }
-            catch (Exception ex) { MessageBox.Show(this, ex.Message, "No se pudo leer el modelo", MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex) { ErrorLog.Add(ex, "Leer modelo 3D"); MessageBox.Show(this, ex.Message, "No se pudo leer el modelo", MessageBoxButton.OK, MessageBoxImage.Error); }
         }
 
         void OpenProjectImage(ProjectImage im)
