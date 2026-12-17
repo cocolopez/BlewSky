@@ -30,8 +30,16 @@ ArchitecturesInstallIn64BitMode=x64
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 WizardStyle=modern
-InfoBeforeFile=aviso.txt
+InfoBeforeFile=aviso.rtf
 AppPublisherURL=https://github.com/cocolopez/BlewSky
+AppSupportURL=https://github.com/cocolopez/BlewSky
+AppUpdatesURL=https://github.com/cocolopez/BlewSky/releases
+AppCopyright=Blewsky
+AppComments=Planificación 3D de implantes
+WizardSizePercent=112,112
+DisableWelcomePage=no
+DisableReadyPage=no
+UsePreviousAppDir=yes
 VersionInfoVersion={#AppVersion}
 VersionInfoDescription=Instalador de Blewsky
 UninstallDisplayName=Blewsky - planificación 3D de implantes
@@ -66,3 +74,12 @@ Name: "{autodesktop}\Blewsky"; Filename: "{app}\Blewsky.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Blewsky.exe"; Description: "Abrir Blewsky"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// Títulos con el azul de la marca (#0B4FA8). Los colores de Delphi van en orden BGR.
+procedure InitializeWizard();
+begin
+  WizardForm.WelcomeLabel1.Font.Color := $A84F0B;
+  WizardForm.FinishedHeadingLabel.Font.Color := $A84F0B;
+  WizardForm.PageNameLabel.Font.Color := $A84F0B;
+end;
