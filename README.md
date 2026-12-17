@@ -47,3 +47,9 @@ El instalador no está firmado digitalmente: Windows SmartScreen puede mostrar u
 
 ## Interfaz (estilo Blue Sky Plan)
 Tema oscuro (`Theme.xaml`), barra de iconos con herramientas, vistas MPR apiladas a la izquierda, vista grande (3D / Panorámica / Transversal / Volumen 3D) y panel derecho con **Asistente** (consejo, pasos y progreso que se calculan según lo que ya cargaste) y **Opciones**.
+
+### Asistente y diálogos (estilo Blue Sky)
+- **Bienvenida** al abrir (tipo de importación y tipo de caso; se puede desactivar). Menú Herramientas > Asistente de bienvenida.
+- **Agregar implante**: marca, tipo, tabla de medidas (Etiqueta / Ø apical / Ø oclusal / Longitud), vista previa 3D, manguito (tubo guía) y arcada.
+- Barra de pasos Anterior / Siguiente / Hacer este paso; los pasos cambian según el tipo de caso.
+- Barras verticales de Corte (altura axial) y Densidad (umbral del volumen 3D); cubo de orientación en el 3D.

@@ -105,11 +105,15 @@ namespace ImplantPlan
                             double t = s * dt;
                             int i = (int)((ox + dir[0] * t) / g.Sx + 0.5), j = (int)((oy + dir[1] * t) / g.Sy + 0.5), k = (int)((oz + dir[2] * t) / g.Sz + 0.5);
                             if (i < 0 || j < 0 || k < 0 || i >= g.W || j >= g.H || k >= g.D) continue;
-                            if (g.Data[i + g.W * (j + g.H * k)] <= thr) continue;
+                            int v0 = g.Data[i + g.W * (j + g.H * k)];
+                            if (v0 <= thr) continue;
                             double sh = Shade(g, i, j, k, dir);
                             double depth = 1 - 0.35 * (t / (2 * R));
                             double f = (0.15 + 0.85 * sh) * depth;
-                            r = 238 * f; gg = 228 * f; b = 205 * f;
+                            // hueso menos denso (esponjoso) más cálido, más denso más claro
+                            double tone = (v0 - thr) / 1200.0; tone = tone < 0 ? 0 : (tone > 1 ? 1 : tone);
+                            double spec = 70 * Math.Pow(sh, 18) * depth;
+                            r = (214 + 32 * tone) * f + spec; gg = (184 + 56 * tone) * f + spec; b = (140 + 85 * tone) * f + spec;
                             break;
                         }
                     }

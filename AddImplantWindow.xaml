@@ -1,0 +1,120 @@
+<Window x:Class="ImplantPlan.AddImplantWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:h="http://helix-toolkit.org/wpf"
+        Title="Agregar nuevo implante" Width="860" Height="600" MinWidth="760" MinHeight="520"
+        WindowStartupLocation="CenterOwner" Background="#0E1A2B" Foreground="#E3EEFA" ShowInTaskbar="False">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="#0B4FA8" Padding="14,10">
+            <StackPanel Orientation="Horizontal">
+                <Image Source="Assets/icon-256.png" Width="30" Height="30" Margin="0,0,10,0"/>
+                <TextBlock Text="Agregar nuevo implante" FontSize="18" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="12">
+            <Button Content="Aceptar" Width="100" Margin="0,0,8,0" IsDefault="True" Click="Ok_Click"/>
+            <Button Content="Cancelar" Width="100" IsCancel="True"/>
+        </StackPanel>
+
+        <TabControl Margin="12,10,12,0">
+            <TabItem Header="Implante">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="300"/>
+                    </Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                            <RadioButton x:Name="RbMax" Content="Maxilar" GroupName="arc" Margin="0,0,16,0"/>
+                            <RadioButton x:Name="RbMand" Content="Mandíbula" GroupName="arc" IsChecked="True"/>
+                        </StackPanel>
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Sistema de implantes:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="BrandCombo" Grid.Column="1" SelectionChanged="Brand_Changed"/>
+                            <TextBlock Grid.Row="1" Text="Tipo:" VerticalAlignment="Center" Margin="0,8,8,0"/>
+                            <ComboBox x:Name="TypeCombo" Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" DisplayMemberPath="Name" SelectionChanged="Type_Changed"/>
+                        </Grid>
+                        <Border DockPanel.Dock="Top" Background="#0B4FA8" Padding="6,3">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.3*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Etiqueta" FontWeight="SemiBold" Foreground="White"/>
+                                <TextBlock Grid.Column="1" Text="Ø apical" FontWeight="SemiBold" Foreground="White"/>
+                                <TextBlock Grid.Column="2" Text="Ø oclusal" FontWeight="SemiBold" Foreground="White"/>
+                                <TextBlock Grid.Column="3" Text="Longitud" FontWeight="SemiBold" Foreground="White"/>
+                            </Grid>
+                        </Border>
+                        <ListBox x:Name="SizeList" SelectionChanged="Size_Changed">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.3*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Label}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding ApicalText}"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding OcclusalText}"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding LengthText}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+
+                    <DockPanel Grid.Column="1">
+                        <Border DockPanel.Dock="Top" Height="260" BorderBrush="#24405F" BorderThickness="1" Background="#08111F">
+                            <h:HelixViewport3D x:Name="Preview" ModelUpDirection="0,0,1" Background="#08111F" ShowCoordinateSystem="False" ShowViewCube="False"/>
+                        </Border>
+                        <TextBlock DockPanel.Dock="Top" Text="Descripción" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold" Margin="0,10,0,2"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="DescText" TextWrapping="Wrap" Foreground="{StaticResource TxtDim}"/>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Pilar">
+                <StackPanel Margin="16">
+                    <TextBlock TextWrapping="Wrap" Text="Los pilares todavía no están en Blewsky. Por ahora el implante se muestra con su diente virtual (corona): sus medidas se ajustan en Opciones > Prótesis, una vez colocado el implante."/>
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Tubo guía">
+                <StackPanel Margin="16">
+                    <TextBlock Text="Manguito (tubo guía) de la guía quirúrgica" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="SleeveBox" DisplayMemberPath="Name" Width="360" HorizontalAlignment="Left" SelectionChanged="Sleeve_Changed"/>
+                    <TextBlock x:Name="SleeveInfo" Margin="0,10,0,0" Foreground="{StaticResource TxtDim}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Pin">
+                <StackPanel Margin="16">
+                    <TextBlock TextWrapping="Wrap" Text="Los pines de fijación de la guía todavía no están disponibles en Blewsky."/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

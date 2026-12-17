@@ -35,6 +35,9 @@
                 <MenuItem Header="Rehacer (Ctrl+Y)" Click="Redo_Click"/>
             </MenuItem>
             <MenuItem Header="_Herramientas">
+                <MenuItem Header="Asistente de bienvenida..." Click="Welcome_Click"/>
+                <MenuItem Header="Agregar implante..." Click="AddImplant_Click"/>
+                <Separator/>
                 <MenuItem Header="Navegar / seleccionar" Click="TbTool_Click" Tag="Nav"/>
                 <MenuItem Header="Colocar implante" Click="TbTool_Click" Tag="Implant"/>
                 <MenuItem Header="Trazar nervio" Click="TbTool_Click" Tag="Nerve"/>
@@ -114,6 +117,12 @@
                         <TextBlock Text="Regla" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                     </StackPanel>
                 </ToggleButton>
+                <Button Style="{StaticResource ToolBtn}" Click="AddImplant_Click" ToolTip="Agregar implante: elegir marca, modelo y medida">
+                    <StackPanel>
+                        <TextBlock Text="&#xE109;" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Nuevo implante" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
                 <Rectangle Width="1" Margin="6,6" Fill="{StaticResource Edge}"/>
                 <Button Style="{StaticResource ToolBtn}" Click="ExportShot_Click">
                     <StackPanel>
@@ -134,6 +143,21 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Top" Background="#0A1424" BorderBrush="#24405F" BorderThickness="0,0,0,1" Padding="8,4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="BtnPrev" Content="&#9664; Anterior" Width="100" Click="StepPrev_Click"/>
+                <TextBlock x:Name="StepBarText" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="White" Text="Paso 1"/>
+                <Button Grid.Column="2" Content="Hacer este paso" Width="130" Margin="0,0,8,0" Click="StepDo_Click"/>
+                <Button x:Name="BtnNext" Grid.Column="3" Content="Siguiente &#9654;" Width="100" Click="StepNext_Click"/>
+            </Grid>
         </Border>
 
         <Border DockPanel.Dock="Right" Width="330" Background="#0E1A2B" BorderBrush="#24405F" BorderThickness="1,0,0,0">
@@ -393,9 +417,33 @@
                 <local:SliceView x:Name="SagittalView"/>
             </Border>
             <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="3" BorderBrush="#24405F" BorderThickness="1" Margin="1">
+                <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="74"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="1" Background="#0A1424" BorderBrush="#24405F" BorderThickness="1,0,0,0">
+                    <Grid Margin="4,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Corte" FontSize="11" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <Slider x:Name="SliceSlider" Grid.Row="1" Orientation="Vertical" HorizontalAlignment="Center" Margin="0,6" Minimum="0" Maximum="100" ValueChanged="SliceSlider_Changed" ToolTip="Altura del corte axial"/>
+                        <TextBlock x:Name="SliceLabel" Grid.Row="2" FontSize="10" HorizontalAlignment="Center" Foreground="{StaticResource TxtDim}"/>
+                        <TextBlock Grid.Column="1" Text="Densidad" FontSize="11" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <Slider x:Name="DensitySlider" Grid.Column="1" Grid.Row="1" Orientation="Vertical" HorizontalAlignment="Center" Margin="0,6" Minimum="-300" Maximum="2500" Value="300" ValueChanged="DensitySlider_Changed" ToolTip="Umbral de densidad del hueso en el volumen 3D"/>
+                        <TextBlock x:Name="DensityLabel" Grid.Column="1" Grid.Row="2" FontSize="10" HorizontalAlignment="Center" Foreground="{StaticResource TxtDim}"/>
+                    </Grid>
+                </Border>
                 <TabControl x:Name="Tabs" SelectionChanged="Tabs_Changed">
                     <TabItem Header="3D">
-                        <h:HelixViewport3D x:Name="View3D" ModelUpDirection="0,0,1" Background="#08111F" ShowCoordinateSystem="True" MouseLeftButtonDown="View3D_MouseDown"/>
+                        <h:HelixViewport3D x:Name="View3D" ModelUpDirection="0,0,1" Background="#08111F" ShowCoordinateSystem="True" ShowViewCube="True" MouseLeftButtonDown="View3D_MouseDown"/>
                     </TabItem>
                     <TabItem Header="Panorámica">
                         <local:SliceView x:Name="PanoView"/>
@@ -419,6 +467,7 @@
                         </Grid>
                     </TabItem>
                 </TabControl>
+                </Grid>
             </Border>
         </Grid>
     </DockPanel>

@@ -1,0 +1,42 @@
+<Window x:Class="ImplantPlan.WelcomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Asistente de Blewsky" Width="520" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="#0E1A2B" Foreground="#E3EEFA" ShowInTaskbar="False">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <StackPanel>
+        <Border Background="#0B4FA8" Padding="16,12">
+            <StackPanel Orientation="Horizontal">
+                <Image Source="Assets/icon-256.png" Width="40" Height="40" Margin="0,0,12,0"/>
+                <TextBlock Text="Bienvenido al asistente de Blewsky" FontSize="19" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+        <StackPanel Margin="20,16,20,8">
+            <TextBlock Text="Tipo de importación" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+            <ComboBox x:Name="ImportCombo" SelectedIndex="0" Margin="0,4,0,14">
+                <ComboBoxItem Content="Carpeta DICOM (tomografía)"/>
+                <ComboBoxItem Content="Caso de demostración"/>
+                <ComboBoxItem Content="Plan guardado (.iplan)"/>
+                <ComboBoxItem Content="Empezar sin cargar nada"/>
+            </ComboBox>
+            <TextBlock Text="Tipo de caso" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+            <ComboBox x:Name="KindCombo" SelectedIndex="0" Margin="0,4,0,6">
+                <ComboBoxItem Content="Guía sobre escaneo intraoral (soporte dental)"/>
+                <ComboBoxItem Content="Guía sobre tomografía (soporte óseo / mucoso)"/>
+                <ComboBoxItem Content="Solo planificación (sin guía)"/>
+            </ComboBox>
+            <TextBlock Text="El tipo de caso decide qué pasos muestra el asistente." Foreground="{StaticResource TxtDim}" FontSize="11"/>
+            <CheckBox x:Name="DontShow" Content="No volver a mostrar al abrir" Margin="0,14,0,0"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,8,20,16">
+            <Button Content="Aceptar" Width="100" Margin="0,0,8,0" IsDefault="True" Click="Ok_Click"/>
+            <Button Content="Cancelar" Width="100" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
