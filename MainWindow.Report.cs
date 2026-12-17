@@ -109,6 +109,11 @@ namespace ImplantPlan
             if (vol == null) { MessageBox.Show(this, "Primero cargá un volumen."); return; }
             var dlg = new SaveFileDialog { Filter = "PDF (*.pdf)|*.pdf", FileName = "informe_plan.pdf" };
             if (dlg.ShowDialog(this) != true) return;
+            ExportReportTo(dlg.FileName);
+        }
+
+        void ExportReportTo(string reportPath)
+        {
             try
             {
                 SetStatus("Generando informe PDF...");
@@ -275,8 +280,8 @@ namespace ImplantPlan
                 if (!string.IsNullOrWhiteSpace(patient.License)) T("Matrícula " + patient.License, fS, XBrushes.Gray, M, sy + 24);
                 T("Software en desarrollo: no validado clínicamente ni certificado como producto médico. Verificar siempre de forma independiente.", fS, XBrushes.Gray, M, H - 30);
                 g.Dispose();
-                doc.Save(dlg.FileName);
-                SetStatus("Informe guardado: " + dlg.FileName + (nWarn > 0 ? "  (" + nWarn + " implante(s) para revisar)" : ""));
+                doc.Save(reportPath);
+                SetStatus("Informe guardado: " + reportPath + (nWarn > 0 ? "  (" + nWarn + " implante(s) para revisar)" : ""));
             }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "No se pudo generar el informe", MessageBoxButton.OK, MessageBoxImage.Error); }
         }

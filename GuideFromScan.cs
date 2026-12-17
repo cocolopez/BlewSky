@@ -134,6 +134,7 @@ namespace ImplantPlan
                 });
             }
 
+            GuideBuilder.ClipOutline(f, nx, ny, nz, ox, oy, g);
             log("Agregando manguitos y perforaciones...");
             var tops = new double[imps.Count];
             for (int k = 0; k < imps.Count; k++)

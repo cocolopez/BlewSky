@@ -53,3 +53,9 @@ Tema oscuro (`Theme.xaml`), barra de iconos con herramientas, vistas MPR apilada
 - **Agregar implante**: marca, tipo, tabla de medidas (Etiqueta / Ø apical / Ø oclusal / Longitud), vista previa 3D, manguito (tubo guía) y arcada.
 - Barra de pasos Anterior / Siguiente / Hacer este paso; los pasos cambian según el tipo de caso.
 - Barras verticales de Corte (altura axial) y Densidad (umbral del volumen 3D); cubo de orientación en el 3D.
+
+### Fase 2: flujo de la guía
+- **Agujero mentoniano (semiautomático):** herramienta Mentoniano; se hace clic cerca y el punto se ajusta a la cavidad mejor rodeada de hueso (umbral = "Umbral hueso" de Opciones). Es una ayuda: verificarlo siempre. Se puede usar como primer punto del nervio.
+- **Curva de la guía:** se dibuja el contorno en la vista axial (clic en el primer punto para cerrar; arrastrar puntos; clic en un lado para sumar uno; "Automática" la arma alrededor de los implantes). Al generar la guía se recorta a ese contorno (los implantes tienen que quedar dentro).
+- **TC del modelo con marcadores:** se carga la TC del modelo/prótesis, se buscan los marcadores muy densos en las dos tomografías, se emparejan por distancias y se alinea (Horn). La superficie de la TC del modelo pasa a ser el "escaneo" de la guía.
+- **Guardar caso:** plan, guía STL, dientes virtuales STL, informe PDF y pedido de piezas (texto) en una subcarpeta con el nombre del paciente. El plan guarda también mentonianos y curva.

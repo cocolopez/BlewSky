@@ -14,6 +14,31 @@ namespace ImplantPlan
     /// </summary>
     public static class GuideBuilder
     {
+        /// <summary>Contorno (curva) de la guía en el plano XY, en mm. null = sin contorno.</summary>
+        public static List<double[]> Outline;
+
+        /// <summary>Saca de la guía todo lo que queda fuera del contorno (el campo f usa +dentro / -fuera).</summary>
+        internal static void ClipOutline(float[] f, int nx, int ny, int nz, double ox, double oy, double g)
+        {
+            var poly = Outline;
+            if (poly == null || poly.Count < 3) return;
+            var inside = new bool[nx * ny];
+            int n = poly.Count;
+            for (int y = 0; y < ny; y++)
+                for (int x = 0; x < nx; x++)
+                {
+                    double px = ox + x * g, py = oy + y * g;
+                    bool ins = false;
+                    for (int i = 0, j = n - 1; i < n; j = i++)
+                        if (((poly[i][1] > py) != (poly[j][1] > py)) && (px < (poly[j][0] - poly[i][0]) * (py - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0])) ins = !ins;
+                    inside[x + nx * y] = ins;
+                }
+            for (int z = 0; z < nz; z++)
+                for (int y = 0; y < ny; y++)
+                    for (int x = 0; x < nx; x++)
+                        if (!inside[x + nx * y]) f[x + nx * (y + ny * z)] = -1f;
+        }
+
         public static TriMesh Build(Volume vol, List<ImplantItem> imps, bool inferior, double thr, double thick, Action<string> log, List<GuideWindow> wins = null, GuideText txt = null)
         {
             if (imps.Count == 0) throw new InvalidOperationException("Colocá al menos un implante antes de generar la guía.");
@@ -90,6 +115,7 @@ namespace ImplantPlan
             if (filled == 0) throw new InvalidOperationException("No se encontró superficie ósea/dentaria por encima del umbral en la zona de los implantes. Revisá el umbral y la arcada (inferior/superior).");
 
             log("Agregando manguitos y perforaciones...");
+            ClipOutline(f, nx, ny, nz, ox, oy, g);
             foreach (var im in imps)
             {
                 var up = -im.Dir;

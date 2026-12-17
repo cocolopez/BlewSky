@@ -17,6 +17,7 @@
             <MenuItem Header="_Archivo">
                 <MenuItem Header="Abrir carpeta DICOM..." Click="OpenDicom_Click"/>
                 <MenuItem Header="Cargar caso de demostración" Click="Demo_Click"/>
+                <MenuItem Header="Importar TC del modelo con marcadores..." Click="ImpressionCt_Click"/>
                 <Separator/>
                 <MenuItem Header="Guardar plan..." Click="SavePlan_Click"/>
                 <MenuItem Header="Abrir plan..." Click="OpenPlan_Click"/>
@@ -27,6 +28,8 @@
                 <MenuItem Header="Exportar captura de las vistas (PNG)..." Click="ExportShot_Click"/>
                 <MenuItem Header="Datos del paciente y profesional..." Click="Patient_Click"/>
                 <MenuItem Header="Exportar informe (PDF)..." Click="ExportReport_Click"/>
+                <Separator/>
+                <MenuItem Header="Guardar caso completo (plan, guía, informe, pedido)..." Click="FinishCase_Click"/>
                 <Separator/>
                 <MenuItem Header="Salir" Click="Exit_Click"/>
             </MenuItem>
@@ -43,6 +46,8 @@
                 <MenuItem Header="Trazar nervio" Click="TbTool_Click" Tag="Nerve"/>
                 <MenuItem Header="Marcar arco dentario" Click="TbTool_Click" Tag="Arch"/>
                 <MenuItem Header="Regla" Click="TbTool_Click" Tag="Ruler"/>
+                <MenuItem Header="Agujero mentoniano" Click="TbTool_Click" Tag="Mental"/>
+                <MenuItem Header="Curva de la guía" Click="TbTool_Click" Tag="GuideCurve"/>
             </MenuItem>
             <MenuItem Header="A_yuda">
                 <MenuItem Header="Uso y aviso importante" Click="About_Click"/>
@@ -115,6 +120,18 @@
                     <StackPanel>
                         <TextBlock Text="↔" FontFamily="Segoe UI Symbol" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
                         <TextBlock Text="Regla" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Style="{StaticResource ToolToggle}" x:Name="TbMental" Tag="Mental" Click="TbTool_Click">
+                    <StackPanel>
+                        <TextBlock Text="◎" FontFamily="Segoe UI Symbol" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Mentoniano" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Style="{StaticResource ToolToggle}" x:Name="TbCurve" Tag="GuideCurve" Click="TbTool_Click">
+                    <StackPanel>
+                        <TextBlock Text="⬭" FontFamily="Segoe UI Symbol" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Curva guía" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                     </StackPanel>
                 </ToggleButton>
                 <Button Style="{StaticResource ToolBtn}" Click="AddImplant_Click" ToolTip="Agregar implante: elegir marca, modelo y medida">
@@ -210,6 +227,8 @@
                             <RadioButton Content="Trazar nervio dentario (clics)" GroupName="tool" Tag="Nerve" x:Name="ToolNerve" Checked="Tool_Checked"/>
                             <RadioButton Content="Marcar arco dentario (en vista axial)" GroupName="tool" Tag="Arch" x:Name="ToolArch" Checked="Tool_Checked"/>
                             <RadioButton Content="Regla (2 clics)" GroupName="tool" Tag="Ruler" x:Name="ToolRuler" Checked="Tool_Checked"/>
+                            <RadioButton Content="Agujero mentoniano (clic cerca; se ajusta solo)" GroupName="tool" Tag="Mental" x:Name="ToolMental" Checked="Tool_Checked"/>
+                            <RadioButton Content="Curva de la guía (axial: clic / arrastrar)" GroupName="tool" Tag="GuideCurve" x:Name="ToolCurve" Checked="Tool_Checked"/>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <TextBlock Text="Arcada:" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <ComboBox x:Name="ArcadaCombo" SelectedIndex="0" Width="170" SelectionChanged="Arcada_Changed">
@@ -284,6 +303,8 @@
                             <WrapPanel Margin="0,4,0,0">
                                 <Button Content="Deshacer punto nervio" Click="UndoNerve_Click" Margin="0,0,4,4"/>
                                 <Button Content="Borrar nervio" Click="ClearNerve_Click" Margin="0,0,4,4"/>
+                                <Button Content="Mentoniano como inicio" Click="MentalAsNerveStart_Click" Margin="0,0,4,4"/>
+                                <Button Content="Borrar mentonianos" Click="ClearMentals_Click" Margin="0,0,4,4"/>
                                 <Button Content="Deshacer punto arco" Click="UndoArch_Click" Margin="0,0,4,4"/>
                                 <Button Content="Borrar arco" Click="ClearArch_Click" Margin="0,0,4,4"/>
                             </WrapPanel>
@@ -314,6 +335,7 @@
                     <GroupBox Header="Escaneo intraoral (STL)" Margin="0,0,0,6">
                         <StackPanel Margin="4">
                             <Button Content="Importar escaneo (STL)..." Click="ImportScan_Click"/>
+                            <Button Content="Importar TC del modelo con marcadores..." Click="ImpressionCt_Click" Margin="0,4,0,0"/>
                             <ToggleButton x:Name="LandmarkToggle" Content="1) Marcar puntos en el CBCT (vista 3D)" Margin="0,4,0,0" Checked="Landmark_Toggled" Unchecked="Landmark_Toggled"/>
                             <Button Content="2) Marcar en el escaneo y alinear..." Click="AlignScan_Click" Margin="0,4,0,0"/>
                             <CheckBox x:Name="IcpCheck" Content="Refinar con ICP" IsChecked="True" Margin="0,4,0,0"/>
@@ -387,7 +409,15 @@
                                 <TextBlock Text="Espesor de la guía (mm):" VerticalAlignment="Center"/>
                                 <TextBox x:Name="ThickBox" Text="3.0" Width="40" Margin="6,0,0,0"/>
                             </StackPanel>
+                            <TextBlock Text="Curva de la guía (contorno)" Margin="0,8,0,2" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+                            <WrapPanel>
+                                <Button Content="Dibujar / editar" Click="CurveDraw_Click" Margin="0,0,4,4"/>
+                                <Button Content="Cerrar" Click="CurveClose_Click" Margin="0,0,4,4"/>
+                                <Button Content="Automática" Click="CurveAuto_Click" Margin="0,0,4,4"/>
+                                <Button Content="Borrar" Click="CurveClear_Click" Margin="0,0,4,4"/>
+                            </WrapPanel>
                             <Button Content="Generar guía quirúrgica" Click="GenGuide_Click" Margin="0,6,0,0"/>
+                            <Button Content="Guardar caso (plan, guía, informe y pedido)" Click="FinishCase_Click" Margin="0,6,0,0"/>
                             <CheckBox x:Name="ShowBone" Content="Mostrar hueso" IsChecked="True" Margin="0,6,0,0" Checked="Show_Changed" Unchecked="Show_Changed"/>
                             <CheckBox x:Name="ShowGuide" Content="Mostrar guía" IsChecked="True" Checked="Show_Changed" Unchecked="Show_Changed"/>
                         </StackPanel>

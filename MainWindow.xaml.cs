@@ -20,7 +20,7 @@ namespace ImplantPlan
 {
     public partial class MainWindow : Window
     {
-        enum Tool { Nav, Implant, Nerve, Arch, Ruler }
+        enum Tool { Nav, Implant, Nerve, Arch, Ruler, Mental, GuideCurve }
 
         // ---- estado ----
         Volume vol;
@@ -238,6 +238,7 @@ namespace ImplantPlan
         {
             vol = v;
             implants.Clear(); sel = null; nerve.Clear(); arch.Clear(); curve = null; hasFrame = false;
+            ResetPhase2();
             rulerA = rulerB = null; ResetUndo();
             volGrid = null;
             boneMesh = null; guideMesh = null; boneModel = null; guideModel = null;
@@ -426,6 +427,8 @@ namespace ImplantPlan
                 if (Math.Abs(a.d) < 2.5) v.Dot(a.u, a.v, 3, Brushes.Gold, Brushes.Black);
             }
 
+            DrawPhase2Overlay(v);
+
             // contorno del escaneo
             if (scanIndex != null && ScanContourCheck.IsChecked == true && ShowScan.IsChecked == true)
             {
@@ -578,10 +581,22 @@ namespace ImplantPlan
                         else rulerB = P;
                         RefreshAll(true);
                         break;
+                    case Tool.Mental:
+                        HandleMentalPick(P, fromCross);
+                        break;
+                    case Tool.GuideCurve:
+                        HandleCurvePick(v, P);
+                        break;
                 }
             }
             else
             {
+                if (curveDrag >= 0 && curveDrag < guidePoly.Count && v == AxialView)
+                {
+                    guidePoly[curveDrag] = new Point3D(P.X, P.Y, guidePoly[curveDrag].Z);
+                    RefreshAll(true);
+                    return;
+                }
                 if (dragging != null)
                 {
                     var np = P + dragOff;
@@ -595,6 +610,7 @@ namespace ImplantPlan
         void View_PickEnd(SliceView v)
         {
             if (dragging != null) { dragging = null; RefreshAll(true); }
+            if (curveDrag >= 0) { curveDrag = -1; Rebuild3D(); }
             navDrag = false;
         }
 
@@ -1157,6 +1173,7 @@ namespace ImplantPlan
             if (!ready) return;
             View3D.Children.Clear();
             View3D.Children.Add(new DefaultLights());
+            AddPhase2Models();
             if (boneModel != null && ShowBone.IsChecked == true)
                 View3D.Children.Add(new ModelVisual3D { Content = boneModel });
             guideVisual = null;
@@ -1510,6 +1527,7 @@ namespace ImplantPlan
                 IsEnabled = false;
                 SetStatus("Generando guía quirúrgica...");
                 Action<string> lg = s => Dispatcher.BeginInvoke(new Action(() => SetStatus(s)));
+                GuideBuilder.Outline = ValidCurveOutline();
                 var scanW = scanAligned ? scanWorld : null;
                 double clear = Math.Max(0.05, Num(ClearBox, 0.2));
                 var wl = windows.ToList(); var gt = guideText;
@@ -1634,17 +1652,28 @@ namespace ImplantPlan
             public double[] ScanR { get; set; }
             public double[] ScanT { get; set; }
             public List<double[]> Windows { get; set; } = new List<double[]>();
+            public List<double[]> Mental { get; set; } = new List<double[]>();
+            public List<double[]> GuideCurve { get; set; } = new List<double[]>();
+            public bool GuideCurveClosed { get; set; }
         }
 
         void SavePlan_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new SaveFileDialog { Filter = "Plan ImplantPlan (*.iplan)|*.iplan", FileName = "plan.iplan" };
             if (dlg.ShowDialog(this) != true) return;
+            SavePlanTo(dlg.FileName);
+        }
+
+        void SavePlanTo(string planFile)
+        {
             var plan = new PlanDto { VolumeFolder = volumeFolder, NerveDia = Num(NerveBox, 2.0) };
             foreach (var im in implants)
                 plan.Implants.Add(new ImplantDto { Dia = im.Dia, Len = im.Len, TiltX = im.TiltX, TiltY = im.TiltY, Inferior = im.Inferior, Model = im.Model, Tapered = im.Tapered, ApexRatio = im.ApexRatio, SleeveDia = im.SleeveDia, SleeveName = im.SleeveName, SleeveInner = im.SleeveInner, SleeveOuter = im.SleeveOuter, SleeveHeight = im.SleeveHeight, CrownMD = im.CrownMD, CrownVL = im.CrownVL, CrownH = im.CrownH, X = im.Head.X, Y = im.Head.Y, Z = im.Head.Z });
             foreach (var p in nerve) plan.Nerve.Add(new[] { p.X, p.Y, p.Z });
             foreach (var p in arch) plan.Arch.Add(new[] { p.X, p.Y, p.Z });
+            foreach (var p in mentals) plan.Mental.Add(new[] { p.X, p.Y, p.Z });
+            foreach (var p in guidePoly) plan.GuideCurve.Add(new[] { p.X, p.Y, p.Z });
+            plan.GuideCurveClosed = guidePolyClosed;
             plan.Patient = patient;
             foreach (var w in windows) plan.Windows.Add(new[] { w.P.X, w.P.Y, w.P.Z, w.N.X, w.N.Y, w.N.Z, w.R });
             if (scanAligned && scanXf != null && !string.IsNullOrEmpty(scanPath))
@@ -1654,8 +1683,8 @@ namespace ImplantPlan
                 for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) plan.ScanR[i * 3 + j] = scanXf.R[i, j];
                 plan.ScanT = (double[])scanXf.T.Clone();
             }
-            File.WriteAllText(dlg.FileName, JsonSerializer.Serialize(plan, new JsonSerializerOptions { WriteIndented = true }));
-            SetStatus("Plan guardado: " + dlg.FileName);
+            File.WriteAllText(planFile, JsonSerializer.Serialize(plan, new JsonSerializerOptions { WriteIndented = true }));
+            SetStatus("Plan guardado: " + planFile);
         }
 
         async void OpenPlan_Click(object sender, RoutedEventArgs e)
@@ -1671,11 +1700,14 @@ namespace ImplantPlan
                     await LoadDicomAsync(plan.VolumeFolder);
                 if (vol == null) { MessageBox.Show(this, "No se encontró la carpeta DICOM del plan. Abrí el volumen primero y luego el plan."); return; }
 
-                implants.Clear(); nerve.Clear(); arch.Clear(); sel = null;
+                implants.Clear(); nerve.Clear(); arch.Clear(); sel = null; ResetPhase2();
                 foreach (var d in plan.Implants)
                     implants.Add(new ImplantItem { Dia = d.Dia, Len = d.Len, TiltX = d.TiltX, TiltY = d.TiltY, Inferior = d.Inferior, Model = string.IsNullOrEmpty(d.Model) ? "Genérico – Cilíndrico" : d.Model, Tapered = d.Tapered, ApexRatio = d.ApexRatio > 0 ? d.ApexRatio : 0.75, SleeveDia = d.SleeveDia, SleeveName = string.IsNullOrEmpty(d.SleeveName) ? "Automático (diámetro del implante + 0,6)" : d.SleeveName, SleeveInner = d.SleeveInner, SleeveOuter = d.SleeveOuter, SleeveHeight = d.SleeveHeight, CrownMD = d.CrownMD, CrownVL = d.CrownVL, CrownH = d.CrownH, Head = new Point3D(d.X, d.Y, d.Z) });
                 foreach (var p in plan.Nerve) nerve.Add(new Point3D(p[0], p[1], p[2]));
                 foreach (var p in plan.Arch) arch.Add(new Point3D(p[0], p[1], p[2]));
+                if (plan.Mental != null) foreach (var p in plan.Mental) mentals.Add(new Point3D(p[0], p[1], p[2]));
+                if (plan.GuideCurve != null) foreach (var p in plan.GuideCurve) guidePoly.Add(new Point3D(p[0], p[1], p[2]));
+                guidePolyClosed = plan.GuideCurveClosed && guidePoly.Count >= 3;
                 patient = plan.Patient ?? new PatientInfo();
                 windows.Clear();
                 if (plan.Windows != null)

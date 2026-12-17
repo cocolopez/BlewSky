@@ -1,0 +1,52 @@
+<Window x:Class="ImplantPlan.ImpressionCtWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TC del modelo con marcadores" Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="#0E1A2B" Foreground="#E3EEFA" ShowInTaskbar="False">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <StackPanel>
+        <Border Background="#0B4FA8" Padding="16,10">
+            <TextBlock Text="Importar TC del modelo / prótesis con marcadores" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+        </Border>
+        <StackPanel Margin="18,14,18,6">
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TxtDim}"
+                       Text="Se alinea la TC del modelo (o de la prótesis) con la del paciente usando los marcadores radiopacos (gutapercha o esferas) que aparecen en las dos tomografías. Hacen falta al menos 3, no alineados. De la TC del modelo se genera la superficie que se usa como escaneo para diseñar la guía."/>
+            <TextBlock Text="Carpeta DICOM de la TC del modelo" Margin="0,12,0,3" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="FolderBox"/>
+                <Button Grid.Column="1" Content="Examinar..." Margin="6,0,0,0" Click="Browse_Click"/>
+            </Grid>
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Umbral de los marcadores" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+                    <TextBox x:Name="MarkerBox" Text="2500" Margin="0,3,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Umbral de la superficie" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+                    <TextBox x:Name="SurfaceBox" Text="300" Margin="0,3,0,0"/>
+                </StackPanel>
+            </Grid>
+            <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{StaticResource TxtDim}" FontSize="11"
+                       Text="Los valores son de la escala de grises de tu equipo: si no encuentra marcadores, bajá el primer umbral; si la superficie sale con ruido o incompleta, ajustá el segundo."/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="18,8,18,16">
+            <Button Content="Aceptar" Width="100" Margin="0,0,8,0" IsDefault="True" Click="Ok_Click"/>
+            <Button Content="Cancelar" Width="100" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

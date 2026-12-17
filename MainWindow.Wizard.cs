@@ -40,19 +40,24 @@ namespace ImplantPlan
                 Tip = "Con la herramienta Nervio, marcá el conducto en el transversal o la panorámica. En Opciones podés usar el trazado semiautomático. Revisalo siempre." });
             steps.Add(new Step { Name = "Colocar implantes", Done = () => implants.Count > 0, Run = () => { if (vol != null) AddImplant_Click(null, null); },
                 Tip = "Elegí marca, modelo y medida en el diálogo Agregar implante y hacé clic en cualquier vista para colocar la plataforma. Arrastrá para ajustar." });
+            steps.Add(new Step { Name = "Marcar agujero mentoniano", Done = () => mentals.Count > 0, Run = () => { if (vol != null) SelectTool(Tool.Mental); },
+                Tip = "Con la herramienta Mentoniano, hacé clic cerca del agujero en un corte o en la panorámica: el programa lo ajusta a la cavidad más cercana. Después podés usarlo como inicio del nervio (Opciones > Nervio y arco)." });
             if (caseKind == 0)
                 steps.Add(new Step { Name = "Importar y alinear escaneo", Done = () => scanAligned, Run = () => { if (vol != null) ImportScan_Click(null, null); },
-                    Tip = "Importá el escaneo intraoral (STL, PLY u OBJ) y alinealo con puntos de referencia. Con escaneo, la guía se diseña sobre el modelo." });
+                    Tip = "Importá el escaneo intraoral (STL, PLY u OBJ) y alinealo con puntos de referencia, o importá la TC del modelo con marcadores (Opciones > Escaneo). Con escaneo, la guía se diseña sobre el modelo." });
+            if (caseKind != 2)
+                steps.Add(new Step { Name = "Dibujar curva de la guía", Done = () => guidePolyClosed, Run = () => { if (vol != null) CurveDraw_Click(null, null); },
+                    Tip = "Con la herramienta Curva guía, marcá en la vista axial el contorno de la guía (clic en el primer punto para cerrarla). Arrastrá puntos para editarla o usá Automática." });
             if (caseKind != 2)
                 steps.Add(new Step { Name = "Generar guía quirúrgica", Done = () => guideMesh != null, Run = () => { if (vol != null) GenGuide_Click(null, null); },
                     Tip = "En Opciones > 3D y guía ajustá espesor y ventanas y generá la guía. Después podés analizar la retención." });
             steps.Add(new Step
             {
-                Name = caseKind != 2 ? "Exportar guía e informe" : "Exportar informe",
+                Name = caseKind != 2 ? "Guardar caso, guía e informe" : "Guardar caso e informe",
                 Counted = false,
                 Done = () => false,
-                Run = () => { if (caseKind != 2 && guideMesh != null) ExportGuide_Click(null, null); else if (vol != null) ExportReport_Click(null, null); },
-                Tip = caseKind != 2 ? "Exportá la guía a STL desde el menú Archivo y generá el informe PDF con los datos del paciente." : "Generá el informe PDF con los datos del paciente (Archivo > Exportar informe)."
+                Run = () => { if (vol != null) FinishCase_Click(null, null); },
+                Tip = "Guarda en una carpeta el plan, la guía (STL), los dientes virtuales, el informe PDF y el pedido de piezas."
             });
         }
 
@@ -169,6 +174,8 @@ namespace ImplantPlan
             TbNerve.IsChecked = tool == Tool.Nerve;
             TbArch.IsChecked = tool == Tool.Arch;
             TbRuler.IsChecked = tool == Tool.Ruler;
+            TbMental.IsChecked = tool == Tool.Mental;
+            TbCurve.IsChecked = tool == Tool.GuideCurve;
 
             int nDone = 0, nCount = 0;
             for (int i = 0; i < steps.Count; i++) if (steps[i].Counted) { nCount++; if (done[i]) nDone++; }
@@ -271,6 +278,8 @@ namespace ImplantPlan
                 case Tool.Nerve: ToolNerve.IsChecked = true; break;
                 case Tool.Arch: ToolArch.IsChecked = true; break;
                 case Tool.Ruler: ToolRuler.IsChecked = true; break;
+                case Tool.Mental: ToolMental.IsChecked = true; break;
+                case Tool.GuideCurve: ToolCurve.IsChecked = true; break;
             }
             wizSig = "";
             UpdateWizard();
