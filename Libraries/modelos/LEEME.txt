@@ -1,0 +1,5 @@
+Acá van TUS archivos STL de implantes (o de lo que uses). Esta carpeta viene vacía a propósito:
+Blewsky no incluye archivos de ningún fabricante.
+
+Cómo usarlos: copiá el STL a la carpeta "modelos" de tus datos de usuario (Ayuda > Abrir carpeta de datos del usuario)
+y en implantes.json poné  "MeshFile": "nombre.stl"  en el modelo que corresponda. Ver Libraries/README.md.

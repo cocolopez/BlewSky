@@ -70,7 +70,11 @@ namespace ImplantPlan
             wizTimer.Tick += (s, e) => { SyncSliders(); UpdateWizard(); };
             wizTimer.Start();
             UpdateWizard();
-            Loaded += (s, e) => Dispatcher.BeginInvoke(new Action(() => ShowWelcome(false)), DispatcherPriority.ApplicationIdle);
+            Loaded += (s, e) => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!ShowLegalNoticeIfNeeded()) { Close(); return; }
+                ShowWelcome(false);
+            }), DispatcherPriority.ApplicationIdle);
         }
 
         // ---------- bienvenida ----------

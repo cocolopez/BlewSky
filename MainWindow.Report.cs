@@ -211,7 +211,7 @@ namespace ImplantPlan
                     if (ih > maxH) { ih = maxH; iw = ih * rtb.PixelWidth / rtb.PixelHeight; }
                     if (ih > 120) g.DrawImage(ToXImage(rtb), M, y, iw, ih);
                 }
-                T("Software en desarrollo: no validado clínicamente ni certificado como producto médico. Verificar siempre de forma independiente.", fS, XBrushes.Gray, M, H - 30);
+                T(Legal.MedicalNotice, fS, XBrushes.Gray, M, H - 32); T(Legal.DevNotice, fS, XBrushes.Gray, M, H - 21);
 
                 // ---- una sección por implante (2 por página) ----
                 for (int i = 0; i < implants.Count; i++)
@@ -222,7 +222,7 @@ namespace ImplantPlan
                         page = doc.AddPage(); page.Size = PageSize.A4;
                         g = XGraphics.FromPdfPage(page);
                         T("Cortes por el eje de cada implante", fH, XBrushes.Black, M, M + 8);
-                        T("Software en desarrollo: no validado clínicamente. Verificar siempre de forma independiente.", fS, XBrushes.Gray, M, H - 30);
+                        T(Legal.MedicalNotice, fS, XBrushes.Gray, M, H - 32); T(Legal.DevNotice, fS, XBrushes.Gray, M, H - 21);
                     }
                     var im = implants[i];
                     double by = M + 30 + (i % 2) * 380;
@@ -278,7 +278,7 @@ namespace ImplantPlan
                 g.DrawLine(XPens.Black, M, sy, M + 200, sy);
                 T(string.IsNullOrWhiteSpace(patient.Professional) ? "Firma del profesional" : patient.Professional, fB, XBrushes.Black, M, sy + 12);
                 if (!string.IsNullOrWhiteSpace(patient.License)) T("Matrícula " + patient.License, fS, XBrushes.Gray, M, sy + 24);
-                T("Software en desarrollo: no validado clínicamente ni certificado como producto médico. Verificar siempre de forma independiente.", fS, XBrushes.Gray, M, H - 30);
+                T(Legal.MedicalNotice, fS, XBrushes.Gray, M, H - 32); T(Legal.DevNotice, fS, XBrushes.Gray, M, H - 21);
                 g.Dispose();
                 doc.Save(reportPath);
                 SetStatus("Informe guardado: " + reportPath + (nWarn > 0 ? "  (" + nWarn + " implante(s) para revisar)" : ""));

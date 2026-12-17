@@ -1807,8 +1807,9 @@ namespace ImplantPlan
                 "4. Herramienta \"Implante\": clic para ubicar la plataforma; ajustá modelo, medidas e inclinación.\n" +
                 "5. Revisá distancias en \"Seguridad\", importá el escaneo intraoral si lo tenés y generá la guía (STL).\n" +
                 "6. Archivo → Exportar informe (PDF).\n\n" +
-                "AVISO: software en desarrollo, NO validado clínicamente ni certificado como producto médico. " +
-                "No lo uses para decidir ni fabricar guías para pacientes reales sin verificación independiente.",
+                "AVISO: " + Legal.MedicalNotice + "\n" + Legal.DevNotice + " " +
+                "No lo uses para decidir ni fabricar guías para pacientes reales sin verificación independiente.\n\n" +
+                "Blewsky es software libre (licencia MIT, archivo LICENSE) y se ofrece sin garantía. Licencias de terceros: Ayuda → Licencia y avisos de terceros.",
                 "Acerca de Blewsky", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }

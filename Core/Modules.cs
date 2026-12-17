@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace ImplantPlan
 {
-    /// <summary>Un módulo del programa (como los de Blue Sky Plan): cambia las pestañas, paneles y herramientas visibles.</summary>
+    /// <summary>Un módulo del programa: cambia las pestañas, paneles y herramientas visibles.</summary>
     public sealed class ModuleInfo
     {
         public string Id;

@@ -11,7 +11,7 @@ using System.Windows.Media.Media3D;
 namespace ImplantPlan
 {
     /// <summary>
-    /// Disposición de las vistas al estilo Blue Sky Plan: serie de cortes transversales, axial, coronal/sagital,
+    /// Disposición de las vistas: serie de cortes transversales, axial, coronal/sagital,
     /// 3D con la cabeza de orientación y panorámica; más los comandos de la barra superior.
     /// </summary>
     public partial class MainWindow

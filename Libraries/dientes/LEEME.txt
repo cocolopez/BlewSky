@@ -1,0 +1,2 @@
+Reservada para la biblioteca de dientes en STL (prótesis, coronas, ortodoncia; todavía no disponible).
+Formato previsto en Libraries/README.md. Blewsky no incluye dientes de ningún fabricante.

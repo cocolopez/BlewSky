@@ -20,6 +20,13 @@
     <Resource Include="Assets\*.png" />
   </ItemGroup>
 
+  <!-- licencia, avisos de terceros y bibliotecas genéricas viajan junto al programa (también en publish) -->
+  <ItemGroup>
+    <None Update="LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Libraries\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="fo-dicom" Version="5.*" />
     <PackageReference Include="fo-dicom.Codecs" Version="5.*" />

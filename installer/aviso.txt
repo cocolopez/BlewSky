@@ -2,7 +2,7 @@ BLEWSKY - AVISO IMPORTANTE
 
 Blewsky es una herramienta de planificación 3D para uso profesional odontológico.
 
-* No es un producto sanitario certificado ni cuenta con validación clínica.
+* No es un dispositivo médico certificado. Uso bajo responsabilidad del profesional. Tampoco cuenta con validación clínica.
 * Toda planificación, medida, trazado del nervio dentario y guía quirúrgica debe ser revisada y verificada por el profesional antes de usarse en un paciente.
 * Los modelos de implantes del catálogo tienen medidas orientativas: confirmalas siempre con el catálogo oficial del fabricante.
 * El profesional es el único responsable de las decisiones clínicas.

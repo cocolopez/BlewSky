@@ -1,11 +1,37 @@
-# Blewsky (bs.zip)
+# Blewsky
 
-Programa para Windows (C# / WPF, .NET 8) de planificación de implantes dentales, inspirado en Blue Sky Plan.
+Programa para Windows (C# / WPF, .NET 8) de planificación 3D de implantes dentales. **Software libre (licencia MIT) y gratuito.**
 
-## Compilar (GitHub Actions)
-1. Descomprimí `bs.zip` en un repositorio nuevo y hacé push a `main`.
+> ⚠️ **No es un dispositivo médico certificado. Uso bajo responsabilidad del profesional.**
+> Está en desarrollo y no fue validado clínicamente. Toda planificación, medida, trazado del nervio y guía debe ser revisada por el profesional antes de usarse en un paciente (ver `docs/VALIDACION.md`). El programa se ofrece sin garantía de ningún tipo.
+
+## Licencia
+MIT (archivo `LICENSE`). Las licencias de los componentes que usa están en `THIRD-PARTY-NOTICES.md`. Dentro del programa: Ayuda → *Licencia y avisos de terceros*. Blewsky no incluye archivos, modelos ni catálogos oficiales de ningún fabricante.
+
+## Compilar
+**En GitHub Actions (lo más simple)**
+1. Subí el contenido del zip a un repositorio y hacé push a `main`.
 2. En la pestaña **Actions** corre "Build ImplantPlan (Windows)".
-3. Bajá el artefacto `ImplantPlan-win-x64` y ejecutá `ImplantPlan.exe` (no necesita instalar .NET).
+3. Bajá el artefacto `Blewsky-instalador` (instalador) o `Blewsky-portable` (zip sin instalar). No necesita instalar .NET.
+
+**En tu PC (Windows 10/11, .NET 8 SDK)**
+```
+dotnet build ImplantPlan.csproj -c Release
+dotnet run --project ImplantPlan.csproj
+```
+Para generar la versión autónoma: `dotnet publish ImplantPlan.csproj -c Release -r win-x64 --self-contained true -o publish`. (WPF solo compila en Windows.)
+
+## Publicar una versión (Release)
+Con el workflow de `.github/workflows/build.yml`: creá una etiqueta que empiece con `v` (por ejemplo `v0.3.0`) y subila (`git tag v0.3.0 && git push origin v0.3.0`), o corré el workflow a mano indicando la etiqueta. Se publica un Release en GitHub con el instalador, el zip portable y un archivo `SHA256SUMS.txt`. Los `0.x` salen marcados como *pre-release*.
+
+## Bibliotecas propias (implantes, manguitos, brackets, dientes)
+Los catálogos son JSON y las formas 3D son STL, en milímetros. Hoy el programa lee `implantes.json`, `manguitos.json` y `modelos\*.stl` de la carpeta de datos del usuario (Ayuda → *Abrir carpeta de datos del usuario*). La carpeta `Libraries/` trae catálogos genéricos de ejemplo y el formato documentado, incluido el previsto para brackets y dientes (módulos futuros). Ver **`Libraries/README.md`**. Subí solo material propio o con autorización: no incluyas archivos de fabricantes.
+
+## Cómo contribuir
+Ver `CONTRIBUTING.md`. Resumen: abrí un *issue* antes de un cambio grande, código y textos en español, código nuevo en archivos nuevos cuando se pueda, y nunca subas material con derechos de terceros (STL de fabricantes, catálogos escaneados, logos).
+
+## Nombre y marcas
+Ver `docs/NOMBRE-Y-MARCAS.md` (revisión de parecidos con otros productos y propuestas de nombre).
 
 ## Qué incluye (v0.1)
 - Carga de carpetas DICOM (CBCT/TC, sin comprimir o comprimido JPEG/JPEG2000/RLE), con reorientación automática al sistema del paciente (cortes axiales, coronales, sagitales, oblicuos o con gantry inclinado) y caso de demostración.
@@ -45,10 +71,10 @@ Al compilar en GitHub Actions se generan dos artefactos:
 - **Blewsky-portable**: `Blewsky-portable-<versión>.zip`. Se descomprime y se ejecuta `Blewsky.exe`, sin instalar. Mientras exista `portable.flag` junto al ejecutable, los datos se guardan en la carpeta `datos` de esa misma carpeta.
 El instalador no está firmado digitalmente: Windows SmartScreen puede mostrar una advertencia la primera vez.
 
-## Interfaz (estilo Blue Sky Plan)
+## Interfaz
 Tema oscuro (`Theme.xaml`), barra de iconos con herramientas, vistas MPR apiladas a la izquierda, vista grande (3D / Panorámica / Transversal / Volumen 3D) y panel derecho con **Asistente** (consejo, pasos y progreso que se calculan según lo que ya cargaste) y **Opciones**.
 
-### Asistente y diálogos (estilo Blue Sky)
+### Asistente y diálogos
 - **Bienvenida** al abrir (tipo de importación y tipo de caso; se puede desactivar). Menú Herramientas > Asistente de bienvenida.
 - **Agregar implante**: marca, tipo, tabla de medidas (Etiqueta / Ø apical / Ø oclusal / Longitud), vista previa 3D, manguito (tubo guía) y arcada.
 - Barra de pasos Anterior / Siguiente / Hacer este paso; los pasos cambian según el tipo de caso.

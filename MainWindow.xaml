@@ -126,6 +126,10 @@
                     <MenuItem Header="A_yuda">
                         <MenuItem Header="Uso y aviso importante" Click="About_Click"/>
                         <MenuItem Header="Registro de errores" Click="ShowErrorLog_Click"/>
+                        <Separator/>
+                        <MenuItem Header="Licencia y avisos de terceros" Click="ShowLicenses_Click"/>
+                        <MenuItem Header="Abrir carpeta de datos del usuario" Click="OpenDataFolder_Click"/>
+                        <MenuItem Header="Abrir bibliotecas de ejemplo (Libraries)" Click="OpenLibrariesFolder_Click"/>
                     </MenuItem>
                 </Menu>
                 <ComboBox x:Name="ModeCombo" Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120" Margin="0,2,14,2" WindowChrome.IsHitTestVisibleInChrome="True" SelectedIndex="0" SelectionChanged="Mode_Changed" ToolTip="Avanzado: barra de herramientas completa. Básico: solo menús y asistente.">
@@ -135,7 +139,7 @@
             </Grid>
         </Border>
 
-        <!-- ===== Selector de módulos (como en Blue Sky Plan) ===== -->
+        <!-- ===== Selector de módulos ===== -->
         <Border x:Name="ModuleRow" DockPanel.Dock="Top" Background="#0B1626" BorderBrush="#1C3350" BorderThickness="0,0,0,1">
             <StackPanel x:Name="ModuleBar" Orientation="Horizontal" Margin="8,4,8,4"/>
         </Border>

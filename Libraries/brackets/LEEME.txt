@@ -1,0 +1,2 @@
+Reservada para la biblioteca de brackets (módulo IBT, todavía no disponible).
+Formato previsto en Libraries/README.md. Blewsky no incluye brackets de ningún fabricante.

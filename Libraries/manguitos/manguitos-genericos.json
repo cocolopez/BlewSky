@@ -1,0 +1,56 @@
+[
+  {
+    "Name": "Automático (diámetro del implante + 0,6)",
+    "Inner": 0,
+    "Outer": 0,
+    "Height": 0
+  },
+  {
+    "Name": "Genérico Ø int. 3,0 / ext. 5,0 / alto 5",
+    "Inner": 3.0,
+    "Outer": 5.0,
+    "Height": 5
+  },
+  {
+    "Name": "Genérico Ø int. 3,5 / ext. 5,5 / alto 5",
+    "Inner": 3.5,
+    "Outer": 5.5,
+    "Height": 5
+  },
+  {
+    "Name": "Genérico Ø int. 4,0 / ext. 6,0 / alto 5",
+    "Inner": 4.0,
+    "Outer": 6.0,
+    "Height": 5
+  },
+  {
+    "Name": "Genérico Ø int. 4,5 / ext. 6,5 / alto 5",
+    "Inner": 4.5,
+    "Outer": 6.5,
+    "Height": 5
+  },
+  {
+    "Name": "Genérico Ø int. 5,0 / ext. 7,0 / alto 5",
+    "Inner": 5.0,
+    "Outer": 7.0,
+    "Height": 5
+  },
+  {
+    "Name": "Genérico Ø int. 5,5 / ext. 7,5 / alto 5",
+    "Inner": 5.5,
+    "Outer": 7.5,
+    "Height": 5
+  },
+  {
+    "Name": "Genérico Ø int. 6,0 / ext. 8,0 / alto 5",
+    "Inner": 6.0,
+    "Outer": 8.0,
+    "Height": 5
+  },
+  {
+    "Name": "Plantilla (editar con medidas reales)",
+    "Inner": 5.0,
+    "Outer": 7.0,
+    "Height": 5
+  }
+]
