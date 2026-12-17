@@ -4,7 +4,14 @@
         xmlns:local="clr-namespace:ImplantPlan"
         xmlns:h="http://helix-toolkit.org/wpf"
         Title="Blewsky - planificación 3D de implantes" Icon="Assets/icon-256.png" Height="880" Width="1500"
-        Background="#262626" PreviewKeyDown="Window_PreviewKeyDown">
+        Background="#0E1A2B" Foreground="#E3EEFA" PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
     <DockPanel>
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="_Archivo">
@@ -27,6 +34,13 @@
                 <MenuItem Header="Deshacer (Ctrl+Z)" Click="Undo_Click"/>
                 <MenuItem Header="Rehacer (Ctrl+Y)" Click="Redo_Click"/>
             </MenuItem>
+            <MenuItem Header="_Herramientas">
+                <MenuItem Header="Navegar / seleccionar" Click="TbTool_Click" Tag="Nav"/>
+                <MenuItem Header="Colocar implante" Click="TbTool_Click" Tag="Implant"/>
+                <MenuItem Header="Trazar nervio" Click="TbTool_Click" Tag="Nerve"/>
+                <MenuItem Header="Marcar arco dentario" Click="TbTool_Click" Tag="Arch"/>
+                <MenuItem Header="Regla" Click="TbTool_Click" Tag="Ruler"/>
+            </MenuItem>
             <MenuItem Header="A_yuda">
                 <MenuItem Header="Uso y aviso importante" Click="About_Click"/>
             </MenuItem>
@@ -36,9 +50,123 @@
             <TextBlock x:Name="StatusText" Text="Listo. Abrí una carpeta DICOM o cargá el caso de demostración."/>
         </StatusBar>
 
-        <Border DockPanel.Dock="Left" Width="310" Background="#f0f0f0">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="8">
+        <Border DockPanel.Dock="Top" Background="#0A1424" BorderBrush="#24405F" BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal">
+                <Button Click="Wizard_Open" Margin="6,4,8,4" Padding="10,2" ToolTip="Abrir el asistente: guía paso a paso">
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="Assets/icon-256.png" Width="26" Height="26" Margin="0,0,6,0"/>
+                        <TextBlock Text="Iniciar asistente" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Button>
+                <Rectangle Width="1" Margin="6,6" Fill="{StaticResource Edge}"/>
+                <Button Style="{StaticResource ToolBtn}" Click="OpenDicom_Click">
+                    <StackPanel>
+                        <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Abrir DICOM" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource ToolBtn}" Click="SavePlan_Click">
+                    <StackPanel>
+                        <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Guardar" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource ToolBtn}" Click="Undo_Click">
+                    <StackPanel>
+                        <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Deshacer" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource ToolBtn}" Click="Redo_Click">
+                    <StackPanel>
+                        <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Rehacer" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Rectangle Width="1" Margin="6,6" Fill="{StaticResource Edge}"/>
+                <ToggleButton Style="{StaticResource ToolToggle}" x:Name="TbNav" Tag="Nav" Click="TbTool_Click">
+                    <StackPanel>
+                        <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Navegar" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Style="{StaticResource ToolToggle}" x:Name="TbImplant" Tag="Implant" Click="TbTool_Click">
+                    <StackPanel>
+                        <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Implante" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Style="{StaticResource ToolToggle}" x:Name="TbNerve" Tag="Nerve" Click="TbTool_Click">
+                    <StackPanel>
+                        <TextBlock Text="∿" FontFamily="Segoe UI Symbol" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Nervio" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Style="{StaticResource ToolToggle}" x:Name="TbArch" Tag="Arch" Click="TbTool_Click">
+                    <StackPanel>
+                        <TextBlock Text="⌒" FontFamily="Segoe UI Symbol" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Arco" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Style="{StaticResource ToolToggle}" x:Name="TbRuler" Tag="Ruler" Click="TbTool_Click">
+                    <StackPanel>
+                        <TextBlock Text="↔" FontFamily="Segoe UI Symbol" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Regla" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </ToggleButton>
+                <Rectangle Width="1" Margin="6,6" Fill="{StaticResource Edge}"/>
+                <Button Style="{StaticResource ToolBtn}" Click="ExportShot_Click">
+                    <StackPanel>
+                        <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Captura" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource ToolBtn}" Click="ExportReport_Click">
+                    <StackPanel>
+                        <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Informe PDF" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource ToolBtn}" Click="Patient_Click">
+                    <StackPanel>
+                        <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentSoft}"/>
+                        <TextBlock Text="Paciente" FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Right" Width="330" Background="#0E1A2B" BorderBrush="#24405F" BorderThickness="1,0,0,0">
+            <TabControl x:Name="RightTabs">
+                <TabItem Header="Asistente">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0E1A2B">
+                        <StackPanel Margin="10">
+                            <Border Background="{StaticResource AccentDeep}" CornerRadius="3" Padding="8,4">
+                                <TextBlock Text="Panel del asistente" Foreground="White" FontWeight="SemiBold"/>
+                            </Border>
+                            <TextBlock Text="Consejo" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold" Margin="0,10,0,2"/>
+                            <Border Background="#13233A" BorderBrush="#24405F" BorderThickness="1" CornerRadius="3" Padding="8">
+                                <TextBlock x:Name="TipText" TextWrapping="Wrap" Text="Abrí una carpeta DICOM para empezar."/>
+                            </Border>
+                            <Grid Margin="0,14,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Pasos" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Grid Grid.Column="1" Width="56" Height="56">
+                                    <Ellipse Stroke="#24405F" StrokeThickness="5" Margin="3"/>
+                                    <Path x:Name="ProgArc" Stroke="{StaticResource Accent}" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    <TextBlock x:Name="ProgText" Text="0%" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                </Grid>
+                            </Grid>
+                            <StackPanel x:Name="StepsPanel"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Opciones">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0E1A2B">
+                        <StackPanel Margin="8">
 
                     <GroupBox Header="Visualización" Margin="0,0,0,6">
                         <StackPanel Margin="4">
@@ -47,17 +175,17 @@
                             <TextBlock Text="Ancho (W)"/>
                             <Slider x:Name="WidthSlider" Minimum="1" Maximum="6000" Value="2000" ValueChanged="Win_Changed"/>
                             <Button Content="Ventana automática" Click="AutoWin_Click" Margin="0,4,0,0"/>
-                            <TextBlock Text="Rueda: cambia de corte · Ctrl+rueda: zoom · botón derecho: mover" TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0"/>
+                            <TextBlock Text="Rueda: cambia de corte · Ctrl+rueda: zoom · botón derecho: mover" TextWrapping="Wrap" Foreground="{StaticResource TxtDim}" FontSize="11" Margin="0,4,0,0"/>
                         </StackPanel>
                     </GroupBox>
 
                     <GroupBox Header="Herramienta" Margin="0,0,0,6">
                         <StackPanel Margin="4">
                             <RadioButton x:Name="ToolNav" Content="Navegar / seleccionar implante" IsChecked="True" GroupName="tool" Tag="Nav" Checked="Tool_Checked"/>
-                            <RadioButton Content="Colocar implante (clic, arrastrar para mover)" GroupName="tool" Tag="Implant" Checked="Tool_Checked"/>
-                            <RadioButton Content="Trazar nervio dentario (clics)" GroupName="tool" Tag="Nerve" Checked="Tool_Checked"/>
-                            <RadioButton Content="Marcar arco dentario (en vista axial)" GroupName="tool" Tag="Arch" Checked="Tool_Checked"/>
-                            <RadioButton Content="Regla (2 clics)" GroupName="tool" Tag="Ruler" Checked="Tool_Checked"/>
+                            <RadioButton Content="Colocar implante (clic, arrastrar para mover)" GroupName="tool" Tag="Implant" x:Name="ToolImplant" Checked="Tool_Checked"/>
+                            <RadioButton Content="Trazar nervio dentario (clics)" GroupName="tool" Tag="Nerve" x:Name="ToolNerve" Checked="Tool_Checked"/>
+                            <RadioButton Content="Marcar arco dentario (en vista axial)" GroupName="tool" Tag="Arch" x:Name="ToolArch" Checked="Tool_Checked"/>
+                            <RadioButton Content="Regla (2 clics)" GroupName="tool" Tag="Ruler" x:Name="ToolRuler" Checked="Tool_Checked"/>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <TextBlock Text="Arcada:" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <ComboBox x:Name="ArcadaCombo" SelectedIndex="0" Width="170" SelectionChanged="Arcada_Changed">
@@ -100,7 +228,7 @@
                                 <TextBlock Text="Incl. coronal" Grid.Row="3" VerticalAlignment="Center"/>
                                 <Slider x:Name="TiltYSlider" Grid.Row="3" Grid.Column="1" Minimum="-45" Maximum="45" ValueChanged="Tilt_Changed" TickFrequency="5"/>
                             </Grid>
-                            <TextBlock Text="Flechas: mover (Shift = 1 mm) · RePág/AvPág: altura · Supr: borrar" TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0"/>
+                            <TextBlock Text="Flechas: mover (Shift = 1 mm) · RePág/AvPág: altura · Supr: borrar" TextWrapping="Wrap" Foreground="{StaticResource TxtDim}" FontSize="11" Margin="0,4,0,0"/>
                             <Button Content="Eliminar implante seleccionado" Click="DeleteImplant_Click" Margin="0,4,0,0"/>
                         </StackPanel>
                     </GroupBox>
@@ -119,7 +247,7 @@
                                 <TextBox x:Name="CrownH" Grid.Row="2" Grid.Column="1" Text="10" Margin="6,1,0,1" LostFocus="Crown_Changed"/>
                             </Grid>
                             <Button Content="Aplicar estas medidas a todos los implantes" Click="CrownAll_Click" Margin="0,4,0,0"/>
-                            <TextBlock Text="La corona nace en la plataforma del implante y sigue su eje, para ver si la posición es protésicamente correcta. Se exporta desde Archivo." TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0"/>
+                            <TextBlock Text="La corona nace en la plataforma del implante y sigue su eje, para ver si la posición es protésicamente correcta. Se exporta desde Archivo." TextWrapping="Wrap" Foreground="{StaticResource TxtDim}" FontSize="11" Margin="0,4,0,0"/>
                         </StackPanel>
                     </GroupBox>
 
@@ -138,14 +266,14 @@
                             <CheckBox x:Name="NerveSortCheck" Content="Ordenar los puntos del nervio a lo largo del arco" IsChecked="True" Margin="0,2,0,2"/>
                             <Button Content="Ordenar nervio ahora" Click="SortNerve_Click" Margin="0,0,0,4"/>
                             <Button Content="Detectar nervio entre los puntos (semiautomático)" Click="AutoNerve_Click" Margin="0,0,0,4"/>
-                            <TextBlock Text="Marcá el nervio en el punto de salida (agujero mentoniano) y en el otro extremo del tramo; el programa busca el conducto entre ambos. Revisalo siempre." TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,0,0,4"/>
+                            <TextBlock Text="Marcá el nervio en el punto de salida (agujero mentoniano) y en el otro extremo del tramo; el programa busca el conducto entre ambos. Revisalo siempre." TextWrapping="Wrap" Foreground="{StaticResource TxtDim}" FontSize="11" Margin="0,0,0,4"/>
                             <TextBlock Text="Panorámica: espesor (mm)" Margin="0,4,0,0"/>
                             <Slider x:Name="PanoThick" Minimum="1" Maximum="30" Value="12" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Pano_Changed"/>
                             <ComboBox x:Name="PanoModeCombo" SelectedIndex="0" SelectionChanged="Pano_ModeChanged" Margin="0,2,0,4">
                                 <ComboBoxItem Content="Promedio (tipo radiografía)"/>
                                 <ComboBoxItem Content="MIP (máxima intensidad)"/>
                             </ComboBox>
-                            <TextBlock Text="1) Marcá el arco en la vista axial. 2) Se generan panorámica y cortes transversales. 3) Recorré el conducto en el transversal / panorámica con la herramienta Nervio." TextWrapping="Wrap" Foreground="#666" FontSize="11"/>
+                            <TextBlock Text="1) Marcá el arco en la vista axial. 2) Se generan panorámica y cortes transversales. 3) Recorré el conducto en el transversal / panorámica con la herramienta Nervio." TextWrapping="Wrap" Foreground="{StaticResource TxtDim}" FontSize="11"/>
                         </StackPanel>
                     </GroupBox>
 
@@ -191,7 +319,7 @@
                             </StackPanel>
                             <CheckBox x:Name="ShowScan" Content="Mostrar escaneo" IsChecked="True" Margin="0,4,0,0" Checked="Show_Changed" Unchecked="Show_Changed"/>
                             <Button Content="Quitar escaneo" Click="ClearScan_Click" Margin="0,4,0,0"/>
-                            <TextBlock x:Name="ScanStatus" Text="Sin escaneo. Con un escaneo alineado, la guía se diseña sobre él." TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="ScanStatus" Text="Sin escaneo. Con un escaneo alineado, la guía se diseña sobre él." TextWrapping="Wrap" Foreground="{StaticResource TxtDim}" FontSize="11" Margin="0,4,0,0"/>
                         </StackPanel>
                     </GroupBox>
 
@@ -219,8 +347,8 @@
                             </ComboBox>
                             <CheckBox x:Name="BlockoutCheck" Content="Bloquear socavados al generar la guía (con escaneo)" Margin="0,4,0,0"/>
                             <Button Content="Analizar retención" Click="Retention_Click" Margin="0,4,0,0"/>
-                            <TextBlock x:Name="RetentionText" TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0" Text="Necesita un escaneo alineado. Las zonas con socavado se marcan en rojo sobre el escaneo."/>
-                            <TextBlock Text="Las ventanas y el texto se aplican al volver a generar la guía." TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="RetentionText" TextWrapping="Wrap" Foreground="{StaticResource TxtDim}" FontSize="11" Margin="0,4,0,0" Text="Necesita un escaneo alineado. Las zonas con socavado se marcan en rojo sobre el escaneo."/>
+                            <TextBlock Text="Las ventanas y el texto se aplican al volver a generar la guía." TextWrapping="Wrap" Foreground="{StaticResource TxtDim}" FontSize="11" Margin="0,4,0,0"/>
                         </StackPanel>
                     </GroupBox>
 
@@ -241,31 +369,33 @@
                         </StackPanel>
                     </GroupBox>
 
-                </StackPanel>
-            </ScrollViewer>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
         </Border>
 
-        <Grid x:Name="ViewsGrid" Background="#262626">
+        <Grid x:Name="ViewsGrid" Background="#0A1424">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="330"/><ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition Height="*"/><RowDefinition Height="*"/>
+                <RowDefinition Height="*"/><RowDefinition Height="*"/><RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Grid.Column="0" BorderBrush="#444" BorderThickness="1" Margin="1">
+            <Border Grid.Row="0" Grid.Column="0" BorderBrush="#24405F" BorderThickness="1" Margin="1">
                 <local:SliceView x:Name="AxialView"/>
             </Border>
-            <Border Grid.Row="0" Grid.Column="1" BorderBrush="#444" BorderThickness="1" Margin="1">
+            <Border Grid.Row="1" Grid.Column="0" BorderBrush="#24405F" BorderThickness="1" Margin="1">
                 <local:SliceView x:Name="CoronalView"/>
             </Border>
-            <Border Grid.Row="1" Grid.Column="0" BorderBrush="#444" BorderThickness="1" Margin="1">
+            <Border Grid.Row="2" Grid.Column="0" BorderBrush="#24405F" BorderThickness="1" Margin="1">
                 <local:SliceView x:Name="SagittalView"/>
             </Border>
-            <Border Grid.Row="1" Grid.Column="1" BorderBrush="#444" BorderThickness="1" Margin="1">
+            <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="3" BorderBrush="#24405F" BorderThickness="1" Margin="1">
                 <TabControl x:Name="Tabs" SelectionChanged="Tabs_Changed">
                     <TabItem Header="3D">
-                        <h:HelixViewport3D x:Name="View3D" ModelUpDirection="0,0,1" Background="#1a1a1a" ShowCoordinateSystem="True" MouseLeftButtonDown="View3D_MouseDown"/>
+                        <h:HelixViewport3D x:Name="View3D" ModelUpDirection="0,0,1" Background="#08111F" ShowCoordinateSystem="True" MouseLeftButtonDown="View3D_MouseDown"/>
                     </TabItem>
                     <TabItem Header="Panorámica">
                         <local:SliceView x:Name="PanoView"/>
@@ -274,7 +404,7 @@
                         <local:SliceView x:Name="CrossView"/>
                     </TabItem>
                     <TabItem x:Name="VolTab" Header="Volumen 3D">
-                        <Grid x:Name="VolHost" Background="#1a1a1a" MouseLeftButtonDown="VolHost_MouseDown" MouseMove="VolHost_MouseMove" MouseLeftButtonUp="VolHost_MouseUp" MouseWheel="VolHost_Wheel">
+                        <Grid x:Name="VolHost" Background="#08111F" MouseLeftButtonDown="VolHost_MouseDown" MouseMove="VolHost_MouseMove" MouseLeftButtonUp="VolHost_MouseUp" MouseWheel="VolHost_Wheel">
                             <Image x:Name="VolImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
                             <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Background="#99000000" Width="190">
                                 <ComboBox x:Name="VolMode" SelectedIndex="0" Margin="4" SelectionChanged="VolMode_Changed">

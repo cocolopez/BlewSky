@@ -97,6 +97,7 @@ namespace ImplantPlan
             }
             BuildLut();
             ready = true;
+            InitWizard();
             Rebuild3D();
         }
 

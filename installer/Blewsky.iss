@@ -30,11 +30,28 @@ ArchitecturesInstallIn64BitMode=x64
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 WizardStyle=modern
+InfoBeforeFile=aviso.txt
+AppPublisherURL=https://github.com/cocolopez/BlewSky
+VersionInfoVersion={#AppVersion}
+VersionInfoDescription=Instalador de Blewsky
+UninstallDisplayName=Blewsky - planificación 3D de implantes
+ShowLanguageDialog=no
+SetupMutex=BlewskySetupMutex
+CloseApplications=yes
+DisableDirPage=no
 WizardImageFile=wizard.bmp,wizard@2x.bmp
 WizardSmallImageFile=wizard-small.bmp,wizard-small@2x.bmp
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[Messages]
+spanish.WelcomeLabel1=Bienvenido a Blewsky
+spanish.WelcomeLabel2=Este asistente instalará Blewsky [version] en tu equipo.%n%nBlewsky es un programa de planificación 3D de implantes dentales: visor DICOM, panorámica, nervio dentario, catálogo de implantes y guías quirúrgicas.%n%nSe recomienda cerrar las demás aplicaciones antes de continuar.
+spanish.FinishedHeadingLabel=Blewsky está instalado
+spanish.FinishedLabel=Ya podés abrir Blewsky. Recordá revisar siempre la planificación antes de usarla en un paciente.
+spanish.InfoBeforeLabel=Leé este aviso antes de continuar.
+spanish.InfoBeforeClickLabel=Cuando hayas leído el aviso, hacé clic en Siguiente.
 
 [Tasks]
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; GroupDescription: "Accesos directos:"

@@ -44,3 +44,6 @@ Al compilar en GitHub Actions se generan dos artefactos:
 - **Blewsky-instalador**: `Blewsky-Setup-<versión>.exe` (Inno Setup, en español). Instala por usuario o para todos (pregunta al iniciar), con acceso directo opcional en el escritorio y desinstalador. Los datos del usuario (`%AppData%\ImplantPlan`: catálogo, manguitos, modelos STL) no se borran al desinstalar.
 - **Blewsky-portable**: `Blewsky-portable-<versión>.zip`. Se descomprime y se ejecuta `Blewsky.exe`, sin instalar. Mientras exista `portable.flag` junto al ejecutable, los datos se guardan en la carpeta `datos` de esa misma carpeta.
 El instalador no está firmado digitalmente: Windows SmartScreen puede mostrar una advertencia la primera vez.
+
+## Interfaz (estilo Blue Sky Plan)
+Tema oscuro (`Theme.xaml`), barra de iconos con herramientas, vistas MPR apiladas a la izquierda, vista grande (3D / Panorámica / Transversal / Volumen 3D) y panel derecho con **Asistente** (consejo, pasos y progreso que se calculan según lo que ya cargaste) y **Opciones**.
