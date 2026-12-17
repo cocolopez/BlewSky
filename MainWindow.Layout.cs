@@ -263,6 +263,7 @@ namespace ImplantPlan
                 ResizeMode = ResizeMode.NoResize;
                 WindowState = WindowState.Maximized;
                 isFull = true;
+                ApplyChromeState();
             }
             else
             {
@@ -270,6 +271,7 @@ namespace ImplantPlan
                 ResizeMode = prevResize;
                 WindowState = prevState;
                 isFull = false;
+                ApplyChromeState();
             }
         }
 

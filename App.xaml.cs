@@ -10,6 +10,9 @@ namespace ImplantPlan
     {
         protected override void OnStartup(StartupEventArgs e)
         {
+            // barra de título con los colores del programa en todas las ventanas
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
+                new RoutedEventHandler((s, a) => { var w = s as Window; if (w != null) DwmHelper.Apply(w); }));
             try
             {
                 // Códecs nativos: JPEG, JPEG-LS, JPEG 2000, RLE (series DICOM comprimidas)

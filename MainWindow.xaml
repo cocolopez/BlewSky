@@ -4,7 +4,11 @@
         xmlns:local="clr-namespace:ImplantPlan"
         xmlns:h="http://helix-toolkit.org/wpf"
         Title="Blewsky - planificación 3D de implantes" MinWidth="1000" MinHeight="620" Icon="Assets/icon-256.png" Height="880" Width="1500"
-        Background="#0E1A2B" Foreground="#E3EEFA" PreviewKeyDown="Window_PreviewKeyDown">
+        Background="#0E1A2B" Foreground="#E3EEFA" PreviewKeyDown="Window_PreviewKeyDown"
+        FontFamily="Segoe UI Variable Text, Segoe UI" StateChanged="Window_StateChangedChrome">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -13,11 +17,32 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Window.Resources>
-    <DockPanel>
-        <!-- ===== Fila 1: menús (como Blue Sky Plan) ===== -->
-        <Border DockPanel.Dock="Top" Background="#08111F" BorderBrush="#24405F" BorderThickness="0,0,0,1">
+    <Border x:Name="WinFrame" BorderBrush="#24405F" BorderThickness="1" Background="#0E1A2B">
+    <DockPanel x:Name="RootDock">
+        <!-- ===== Fila 1: barra de título propia (botones estilo macOS + menús) ===== -->
+        <Border x:Name="TitleBar" DockPanel.Dock="Top" Height="42" BorderBrush="#1C3350" BorderThickness="0,0,0,1">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#13243B" Offset="0"/>
+                    <GradientStop Color="#0A1627" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
             <Grid>
-                <Menu HorizontalAlignment="Left">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,8,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource TrafficBtn}" Background="#FF5F57" Tag="{StaticResource GeoClose}" Click="Chrome_Close" ToolTip="Cerrar"/>
+                    <Button Style="{StaticResource TrafficBtn}" Background="#FEBC2E" Tag="{StaticResource GeoMin}" Click="Chrome_Minimize" ToolTip="Minimizar"/>
+                    <Button Style="{StaticResource TrafficBtn}" Background="#28C840" Tag="{StaticResource GeoMax}" Click="Chrome_MaxRestore" ToolTip="Maximizar / restaurar"/>
+                </StackPanel>
+                <Image Grid.Column="1" Source="Assets/icon-256.png" Width="20" Height="20" Margin="6,0,6,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False"/>
+                <TextBlock Grid.Column="2" Text="Blewsky" FontWeight="SemiBold" FontSize="13" Foreground="#E3EEFA" VerticalAlignment="Center" Margin="0,0,14,0" IsHitTestVisible="False"/>
+                <Menu Grid.Column="3" HorizontalAlignment="Left" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                     <MenuItem Header="_Archivo">
                         <MenuItem Header="Abrir carpeta del proyecto..." Click="OpenDicom_Click"/>
                         <MenuItem Header="Cargar caso de demostración" Click="Demo_Click"/>
@@ -100,7 +125,7 @@
                         <MenuItem Header="Uso y aviso importante" Click="About_Click"/>
                     </MenuItem>
                 </Menu>
-                <ComboBox x:Name="ModeCombo" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120" Margin="0,2,10,2" SelectedIndex="0" SelectionChanged="Mode_Changed" ToolTip="Avanzado: barra de herramientas completa. Básico: solo menús y asistente.">
+                <ComboBox x:Name="ModeCombo" Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120" Margin="0,2,14,2" WindowChrome.IsHitTestVisibleInChrome="True" SelectedIndex="0" SelectionChanged="Mode_Changed" ToolTip="Avanzado: barra de herramientas completa. Básico: solo menús y asistente.">
                     <ComboBoxItem Content="Avanzado"/>
                     <ComboBoxItem Content="Básico"/>
                 </ComboBox>
@@ -218,7 +243,7 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Button x:Name="BtnPrev" Content="&#9664; Anterior" Width="96" Click="StepPrev_Click"/>
                     <TextBlock x:Name="StepBarText" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="White" Margin="14,0" Text="Paso 1"/>
-                    <Button Content="Hacer este paso" Width="124" Click="StepDo_Click"/>
+                    <Button Style="{StaticResource AccentBtn}" Content="Hacer este paso" Width="130" Click="StepDo_Click"/>
                 </StackPanel>
                 <Button x:Name="BtnNext" Grid.Column="3" Click="StepNext_Click" Padding="6,0" VerticalAlignment="Center" Background="Transparent" BorderBrush="Transparent" ToolTip="Pasar al paso siguiente del asistente">
                     <StackPanel Orientation="Horizontal">
@@ -726,4 +751,5 @@
             </Grid>
         </Grid>
     </DockPanel>
+    </Border>
 </Window>

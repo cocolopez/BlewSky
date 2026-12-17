@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:h="http://helix-toolkit.org/wpf"
         Title="Agregar nuevo implante" Width="860" Height="600" MinWidth="760" MinHeight="520"
-        WindowStartupLocation="CenterOwner" Background="#0E1A2B" Foreground="#E3EEFA" ShowInTaskbar="False">
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI Variable Text, Segoe UI" Background="#0E1A2B" Foreground="#E3EEFA" ShowInTaskbar="False">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
