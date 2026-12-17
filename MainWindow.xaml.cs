@@ -1710,7 +1710,7 @@ namespace ImplantPlan
         {
             var dlg = new OpenFileDialog { Filter = "Plan ImplantPlan (*.iplan)|*.iplan" };
             if (dlg.ShowDialog(this) != true) return;
-            await OpenPlanFile(path);
+            await OpenPlanFile(dlg.FileName);
         }
 
         async Task OpenPlanFile(string path)
