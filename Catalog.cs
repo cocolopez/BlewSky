@@ -84,6 +84,13 @@ namespace ImplantPlan
 
         static readonly JsonSerializerOptions Opts = new JsonSerializerOptions { WriteIndented = true };
 
+        /// <summary>Guarda el catálogo completo en implantes.json.</summary>
+        public static void Save(List<ImplantModel> list)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(list, Opts));
+        }
+
         /// <summary>Carga el catálogo; si no existe lo crea con los modelos genéricos.</summary>
         public static List<ImplantModel> Load(out string warning)
         {

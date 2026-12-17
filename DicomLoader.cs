@@ -18,7 +18,87 @@ namespace ImplantPlan
             public int Inst, Frames, Rows, Cols;
             public double Sx = 1, Sy = 1, St = 0;
             public double[] Iop;
+            public double[] IppLast;   // posición del último frame (DICOM multiframe "mejorado")
+            public bool HasPs;         // el archivo trae tamaño de píxel
             public double Key;
+        }
+
+        /// <summary>Aviso de la última carga (por ejemplo, tamaño de píxel ausente). Null si no hubo nada raro.</summary>
+        public static string LastWarning;
+
+        static bool TryDouble(string s, out double v)
+        {
+            return double.TryParse((s ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v);
+        }
+
+        /// <summary>Lee 'min' o más números de una etiqueta. Acepta también valores mal escritos con coma decimal ("0,15").</summary>
+        static bool TryDoubles(DicomDataset ds, DicomTag tag, int min, out double[] vals)
+        {
+            vals = null;
+            if (ds == null || !ds.Contains(tag)) return false;
+            try
+            {
+                double[] a;
+                if (ds.TryGetValues<double>(tag, out a) && a != null && a.Length >= min) { vals = a; return true; }
+            }
+            catch { }
+            try
+            {
+                var ss = ds.GetValues<string>(tag);
+                if (ss == null || ss.Length < min) return false;
+                var r = new double[ss.Length];
+                for (int i = 0; i < ss.Length; i++) if (!TryDouble(ss[i], out r[i])) return false;
+                vals = r;
+                return true;
+            }
+            catch { return false; }
+        }
+
+        static bool TryOne(DicomDataset ds, DicomTag tag, out double v)
+        {
+            v = 0;
+            double[] a;
+            if (!TryDoubles(ds, tag, 1, out a)) return false;
+            v = a[0];
+            return true;
+        }
+
+        static DicomDataset FirstItem(DicomDataset ds, DicomTag seq)
+        {
+            DicomSequence s;
+            if (ds != null && ds.TryGetSequence(seq, out s) && s != null && s.Items.Count > 0) return s.Items[0];
+            return null;
+        }
+
+        /// <summary>DICOM multiframe mejorado: los datos geométricos están dentro de los grupos funcionales.</summary>
+        static void ReadFunctionalGroups(DicomDataset ds, Info inf)
+        {
+            var groups = new List<DicomDataset>();
+            var sh = FirstItem(ds, DicomTag.SharedFunctionalGroupsSequence);
+            var pf = FirstItem(ds, DicomTag.PerFrameFunctionalGroupsSequence);
+            if (sh != null) groups.Add(sh);
+            if (pf != null) groups.Add(pf);
+            foreach (var g in groups)
+            {
+                double[] a; double d;
+                var pm = FirstItem(g, DicomTag.PixelMeasuresSequence);
+                if (pm != null)
+                {
+                    if (!inf.HasPs && TryDoubles(pm, DicomTag.PixelSpacing, 2, out a) && a[0] > 0 && a[1] > 0) { inf.Sy = a[0]; inf.Sx = a[1]; inf.HasPs = true; }
+                    if (inf.St <= 0 && TryOne(pm, DicomTag.SliceThickness, out d) && d > 0) inf.St = d;
+                }
+                var po = FirstItem(g, DicomTag.PlaneOrientationSequence);
+                if (po != null && inf.Iop == null && TryDoubles(po, DicomTag.ImageOrientationPatient, 6, out a)) inf.Iop = a;
+                var pp = FirstItem(g, DicomTag.PlanePositionSequence);
+                if (pp != null && inf.Ipp == null && TryDoubles(pp, DicomTag.ImagePositionPatient, 3, out a)) inf.Ipp = a;
+            }
+            DicomSequence all;
+            if (inf.Frames > 1 && ds.TryGetSequence(DicomTag.PerFrameFunctionalGroupsSequence, out all) && all != null && all.Items.Count == inf.Frames)
+            {
+                var ppl = FirstItem(all.Items[all.Items.Count - 1], DicomTag.PlanePositionSequence);
+                double[] b;
+                if (ppl != null && TryDoubles(ppl, DicomTag.ImagePositionPatient, 3, out b)) inf.IppLast = b;
+            }
         }
 
         static double[] Cross(double[] a, double[] b)
@@ -54,17 +134,18 @@ namespace ImplantPlan
                     if (inf.Frames < 1) inf.Frames = 1;
                     inf.Series = ds.GetSingleValueOrDefault<string>(DicomTag.SeriesInstanceUID, "");
                     inf.Inst = ds.GetSingleValueOrDefault<int>(DicomTag.InstanceNumber, 0);
+                    // tamaño de píxel: PixelSpacing; si no está, ImagerPixelSpacing; si no, los grupos funcionales (multiframe mejorado)
                     double[] ps;
-                    if (ds.TryGetValues<double>(DicomTag.PixelSpacing, out ps) && ps.Length >= 2)
-                    {
-                        inf.Sy = ps[0]; inf.Sx = ps[1];
-                    }
+                    if (TryDoubles(ds, DicomTag.PixelSpacing, 2, out ps) && ps[0] > 0 && ps[1] > 0) { inf.Sy = ps[0]; inf.Sx = ps[1]; inf.HasPs = true; }
+                    else if (TryDoubles(ds, DicomTag.ImagerPixelSpacing, 2, out ps) && ps[0] > 0 && ps[1] > 0) { inf.Sy = ps[0]; inf.Sx = ps[1]; inf.HasPs = true; }
                     double st;
-                    if (ds.TryGetSingleValue<double>(DicomTag.SliceThickness, out st)) inf.St = st;
+                    if (TryOne(ds, DicomTag.SliceThickness, out st) && st > 0) inf.St = st;
+                    if (inf.St <= 0 && TryOne(ds, DicomTag.SpacingBetweenSlices, out st) && st > 0) inf.St = st;
                     double[] ipp;
-                    if (ds.TryGetValues<double>(DicomTag.ImagePositionPatient, out ipp) && ipp.Length >= 3) inf.Ipp = ipp;
+                    if (TryDoubles(ds, DicomTag.ImagePositionPatient, 3, out ipp)) inf.Ipp = ipp;
                     double[] iop;
-                    if (ds.TryGetValues<double>(DicomTag.ImageOrientationPatient, out iop) && iop.Length >= 6) inf.Iop = iop;
+                    if (TryDoubles(ds, DicomTag.ImageOrientationPatient, 6, out iop)) inf.Iop = iop;
+                    ReadFunctionalGroups(ds, inf);
                     infos.Add(inf);
                 }
                 catch { /* archivo no DICOM */ }
@@ -94,7 +175,8 @@ namespace ImplantPlan
             else ordered = best.OrderBy(i => i.Inst).ToList();
 
             int W = best[0].Cols, H = best[0].Rows;
-            double sx = best[0].Sx, sy = best[0].Sy;
+            var psInfo = best.FirstOrDefault(i => i.HasPs) ?? best[0];
+            double sx = psInfo.Sx, sy = psInfo.Sy;
             int totalSlices = ordered.Sum(i => i.Frames);
 
             // paso entre cortes (vector)
@@ -113,7 +195,16 @@ namespace ImplantPlan
             else stepLen = ordered[0].St > 0 ? ordered[0].St : sx;
 
             double[] dvec;
-            if (ordered.Count > 1 && allIpp && ordered.All(i => i.Frames == 1))
+            var first = ordered[0];
+            if (ordered.Count == 1 && first.Frames > 1 && first.Ipp != null && first.IppLast != null)
+            {
+                // un solo archivo multiframe con la posición de cada frame: el paso sale de la posición del primero y del último
+                int cnt = first.Frames - 1;
+                dvec = new[] { (first.IppLast[0] - first.Ipp[0]) / cnt, (first.IppLast[1] - first.Ipp[1]) / cnt, (first.IppLast[2] - first.Ipp[2]) / cnt };
+                double dl = Math.Sqrt(Dot(dvec, dvec));
+                if (dl > 1e-6) stepLen = dl; else dvec = new[] { nrm[0] * stepLen, nrm[1] * stepLen, nrm[2] * stepLen };
+            }
+            else if (ordered.Count > 1 && allIpp && ordered.All(i => i.Frames == 1))
             {
                 int cnt = ordered.Count - 1;
                 dvec = new[]
@@ -125,6 +216,16 @@ namespace ImplantPlan
                 if (Math.Sqrt(Dot(dvec, dvec)) < 1e-6) dvec = new[] { nrm[0] * stepLen, nrm[1] * stepLen, nrm[2] * stepLen };
             }
             else dvec = new[] { nrm[0] * stepLen, nrm[1] * stepLen, nrm[2] * stepLen };
+
+            // Sin tamaño de píxel en el archivo: los CBCT dentales son isotrópicos, así que se usa el paso entre cortes
+            // (si no, el volumen queda aplastado: vóxeles de 1 mm en el plano y de décimas de mm entre cortes).
+            LastWarning = null;
+            if (!best.Any(i => i.HasPs))
+            {
+                sx = sy = stepLen;
+                LastWarning = "El DICOM no trae el tamaño de píxel. Se asumió un vóxel isotrópico de " + stepLen.ToString("0.###") + " mm (igual al paso entre cortes), lo normal en un CBCT.\n\n" +
+                              "Si las medidas no coinciden, corregilo en Herramientas → Calibrar tamaño del vóxel.";
+            }
 
             var vol = new Volume(W, H, totalSlices, sx, sy, stepLen);
             int slice = 0;

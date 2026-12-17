@@ -59,3 +59,30 @@ Tema oscuro (`Theme.xaml`), barra de iconos con herramientas, vistas MPR apilada
 - **Curva de la guía:** se dibuja el contorno en la vista axial (clic en el primer punto para cerrar; arrastrar puntos; clic en un lado para sumar uno; "Automática" la arma alrededor de los implantes). Al generar la guía se recorta a ese contorno (los implantes tienen que quedar dentro).
 - **TC del modelo con marcadores:** se carga la TC del modelo/prótesis, se buscan los marcadores muy densos en las dos tomografías, se emparejan por distancias y se alinea (Horn). La superficie de la TC del modelo pasa a ser el "escaneo" de la guía.
 - **Guardar caso:** plan, guía STL, dientes virtuales STL, informe PDF y pedido de piezas (texto) en una subcarpeta con el nombre del paciente. El plan guarda también mentonianos y curva.
+
+### Fase 3: dientes y color por densidad
+- **Segmentar dientes (aproximado):** separa las estructuras más densas dentro de una banda alrededor del arco (umbral automático Otsu o manual), divide las piezas que se tocan y genera una malla por pieza (colores distintos, numeradas de lado a lado). Con TC de dientes y hueso de densidad parecida suele verse sobre todo la corona. Se puede exportar a STL y medir la distancia entre cada implante y la pieza más cercana (referencia habitual: 1,5 mm).
+- **Volumen 3D > "Color por densidad":** hueso esponjoso cálido, cortical marfil, esmalte blanco y metal celeste.
+- No incluye render por GPU ni modelos de IA: ver notas de la entrega.
+
+### Fase 4 (lo que se pudo hacer desde el código)
+- **Importar modelo de implante (STL del fabricante):** Herramientas > Importar modelo de implante. Copia el STL a la carpeta de modelos, lo agrega al catálogo (implantes.json) y queda disponible en Agregar implante.
+- **Pedir modelos a un fabricante:** Herramientas > Pedir modelos a un fabricante (texto listo para copiar).
+- **docs/VALIDACION.md:** guía para documentar pruebas propias de exactitud. No reemplaza la certificación.
+
+### Corte rotativo (0° a 360°)
+Pestaña **Rotativo** junto a Coronal y Sagital (o Herramientas > Corte rotativo). Es un plano vertical que pasa por la cruz y gira alrededor del eje vertical: deslizador, botones de 1° y 15°, y la rueda del mouse (5° por paso). Sobre la vista axial se dibuja la traza del plano (con un punto en el lado hacia el que se mira). 0° = derecha-izquierda del paciente, 90° = adelante-atrás, 180° y 270° = los mismos planos vistos desde el otro lado. Los implantes, el nervio y la regla se dibujan igual que en los otros cortes y se puede hacer clic para mover la cruz.
+
+### Maximizar una vista
+Doble clic sobre un corte (con la herramienta Navegar) o sobre el 3D, o la tecla **M** con el mouse encima, la agranda a toda el área de vistas. Para volver: doble clic, **Esc** o el botón "Restaurar". Con otras herramientas el doble clic no maximiza (evita poner dos puntos o dos implantes): usá la tecla M.
+
+## Abrir carpeta del proyecto
+
+**Archivo → Abrir carpeta del proyecto** acepta la carpeta raíz. Explora todas las subcarpetas y carga lo que encuentre:
+
+- **CBCT**: la serie DICOM con más cortes.
+- **Panorámica y lateral de cráneo** (DICOM 2D o JPG/PNG/BMP/TIF): se abren en un visor con zoom, desplazamiento y nivel/ancho.
+- **STL/PLY/OBJ**: el escaneo se deja listo para alinear; el resto (guías, coronas, trabajos hechos) se muestra en el 3D con casillas en la pestaña *Proyecto*.
+- **Planes .iplan**: se listan y se abren con un clic.
+
+La clasificación usa los nombres de archivo y carpeta (pano, ceph/lateral, guía, corona, escaneo…).

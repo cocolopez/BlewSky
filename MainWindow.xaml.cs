@@ -88,6 +88,7 @@ namespace ImplantPlan
             LoadSleeves();
 
             SetupProjections();
+            InitLayout();
             foreach (var v in new[] { AxialView, CoronalView, SagittalView, PanoView, CrossView })
             {
                 v.Picked += View_Picked;
@@ -150,6 +151,7 @@ namespace ImplantPlan
         // =====================================================================
         void BuildLut()
         {
+            lutVer++;
             double lo = level - width / 2;
             for (int i = 0; i < 65536; i++)
             {
@@ -197,8 +199,8 @@ namespace ImplantPlan
 
         async void OpenDicom_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new OpenFolderDialog { Title = "Carpeta con los cortes DICOM" };
-            if (dlg.ShowDialog(this) == true) await LoadDicomAsync(dlg.FolderName);
+            var dlg = new OpenFolderDialog { Title = "Carpeta del proyecto (raíz) o de los cortes DICOM" };
+            if (dlg.ShowDialog(this) == true) await OpenProjectAsync(dlg.FolderName);
         }
 
         async Task LoadDicomAsync(string folder)
@@ -210,6 +212,8 @@ namespace ImplantPlan
                 var v = await Task.Run(() => DicomLoader.Load(folder, s => Dispatcher.BeginInvoke(new Action(() => SetStatus(s)))));
                 volumeFolder = folder;
                 SetVolume(v);
+                if (!string.IsNullOrEmpty(DicomLoader.LastWarning))
+                    MessageBox.Show(this, DicomLoader.LastWarning, "Tamaño del vóxel", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
@@ -237,6 +241,7 @@ namespace ImplantPlan
         void SetVolume(Volume v)
         {
             vol = v;
+            stripKey = "";
             implants.Clear(); sel = null; nerve.Clear(); arch.Clear(); curve = null; hasFrame = false;
             ResetPhase2();
             rulerA = rulerB = null; ResetUndo();
@@ -248,6 +253,7 @@ namespace ImplantPlan
             RefreshImplantList(); UpdateSelectionControls();
             RefreshAll(false);
             Rebuild3D();
+            UpdateCaseInfo();
             SetStatus("Volumen " + v.W + "×" + v.H + "×" + v.D + "  (" + v.Sx.ToString("0.###") + " × " + v.Sy.ToString("0.###") + " × " + v.Sz.ToString("0.###") + " mm). Generando hueso 3D...");
             var ignore = GenerateBoneAsync();
         }
@@ -261,9 +267,12 @@ namespace ImplantPlan
             if (!keepFrame) UpdateCrossFrame();
             RenderMpr();
             RenderCross();
+            RenderRot();
+            UpdateCrossStrip();
             if (panoDirty) RenderPano();
             DrawOverlay(AxialView); DrawOverlay(CoronalView); DrawOverlay(SagittalView);
             DrawOverlay(PanoView); DrawOverlay(CrossView);
+            if (RotVisible) DrawOverlay(RotView);
             UpdateReport();
             UpdateStatusInfo();
         }
@@ -400,8 +409,11 @@ namespace ImplantPlan
 
             // cruz
             var c = v.Proj(cross);
-            v.Line(c.u, -v.Dv, c.u, v.ExtV, Brushes.Lime, 1, 0.65);
-            v.Line(-v.Du, c.v, v.ExtU, c.v, Brushes.Lime, 1, 0.65);
+            if (!IsStripNeighbor(v))
+            {
+                v.Line(c.u, -v.Dv, c.u, v.ExtV, Brushes.Lime, 1, 0.65);
+                v.Line(-v.Du, c.v, v.ExtU, c.v, Brushes.Lime, 1, 0.65);
+            }
 
             // plano del corte transversal / arco (solo axial)
             if (v == AxialView)
@@ -569,7 +581,7 @@ namespace ImplantPlan
                                 else nerve.Add(np);
                             }
                             else nerve.Add(np);
-                            SetCross(np, fromCross);
+                            SetCross(np, fromCross || IsStripNeighbor(v));
                             break;
                         }
                     case Tool.Arch:
@@ -970,6 +982,8 @@ namespace ImplantPlan
 
         void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.F11) { FullScreen_Click(null, null); e.Handled = true; return; }
+            if (HandleMaxKeys(e)) { e.Handled = true; return; }
             var f = Keyboard.FocusedElement;
             if (f is TextBox) return;
             if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
@@ -1186,6 +1200,7 @@ namespace ImplantPlan
                 View3D.Children.Add(new ModelVisual3D { Content = (ErrMapCheck.IsChecked == true && scanErrModel != null) ? scanErrModel : scanModel });
             if (retModel != null)
                 View3D.Children.Add(new ModelVisual3D { Content = retModel });
+            AddProjectModels();
             if (CrownShow.IsChecked == true)
                 foreach (var im in implants)
                 {
@@ -1599,7 +1614,11 @@ namespace ImplantPlan
         void Patient_Click(object sender, RoutedEventArgs e)
         {
             var w = new PatientWindow(patient) { Owner = this };
-            if (w.ShowDialog() == true) SetStatus("Datos del paciente y profesional actualizados (se guardan en el plan y salen en el informe).");
+            if (w.ShowDialog() == true)
+            {
+                UpdateCaseInfo();
+                SetStatus("Datos del paciente y profesional actualizados (se guardan en el plan y salen en el informe).");
+            }
         }
 
         void ExportShot_Click(object sender, RoutedEventArgs e)
@@ -1691,9 +1710,14 @@ namespace ImplantPlan
         {
             var dlg = new OpenFileDialog { Filter = "Plan ImplantPlan (*.iplan)|*.iplan" };
             if (dlg.ShowDialog(this) != true) return;
+            await OpenPlanFile(path);
+        }
+
+        async Task OpenPlanFile(string path)
+        {
             try
             {
-                var plan = JsonSerializer.Deserialize<PlanDto>(File.ReadAllText(dlg.FileName));
+                var plan = JsonSerializer.Deserialize<PlanDto>(File.ReadAllText(path));
                 if (plan == null) throw new Exception("Archivo de plan vacío.");
                 if (plan.VolumeFolder == "DEMO") { if (vol == null || volumeFolder != "DEMO") await LoadDemoAsync(); }
                 else if (!string.IsNullOrEmpty(plan.VolumeFolder) && Directory.Exists(plan.VolumeFolder) && (vol == null || volumeFolder != plan.VolumeFolder))
@@ -1709,6 +1733,7 @@ namespace ImplantPlan
                 if (plan.GuideCurve != null) foreach (var p in plan.GuideCurve) guidePoly.Add(new Point3D(p[0], p[1], p[2]));
                 guidePolyClosed = plan.GuideCurveClosed && guidePoly.Count >= 3;
                 patient = plan.Patient ?? new PatientInfo();
+                UpdateCaseInfo();
                 windows.Clear();
                 if (plan.Windows != null)
                     foreach (var w in plan.Windows)
@@ -1741,7 +1766,7 @@ namespace ImplantPlan
                 RefreshImplantList(); UpdateSelectionControls();
                 ResetUndo();
                 RefreshAll(false); Rebuild3D();
-                SetStatus("Plan abierto: " + dlg.FileName + scanMsg);
+                SetStatus("Plan abierto: " + path + scanMsg);
             }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "No se pudo abrir el plan", MessageBoxButton.OK, MessageBoxImage.Error); }
         }

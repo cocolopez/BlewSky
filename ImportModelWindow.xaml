@@ -1,0 +1,74 @@
+<Window x:Class="ImplantPlan.ImportModelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Importar modelo de implante" Width="580" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="#0E1A2B" Foreground="#E3EEFA" ShowInTaskbar="False">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <StackPanel>
+        <Border Background="#0B4FA8" Padding="16,10">
+            <TextBlock Text="Importar modelo de implante del fabricante" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+        </Border>
+        <StackPanel Margin="18,14,18,6">
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TxtDim}"
+                       Text="Cargá el archivo STL que te dio el fabricante o distribuidor. Se normaliza solo (eje = lado más largo, plataforma = extremo más ancho) y se escala al diámetro y la longitud que elijas. Usá solo archivos que tengas autorizados."/>
+            <TextBlock Text="Archivo STL" Margin="0,12,0,3" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="FileBox"/>
+                <Button Grid.Column="1" Content="Examinar..." Margin="6,0,0,0" Click="Browse_Click"/>
+            </Grid>
+            <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Marca" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+                    <TextBox x:Name="BrandBox" Margin="0,3,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Nombre del modelo" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+                    <TextBox x:Name="NameBox" Margin="0,3,0,0"/>
+                </StackPanel>
+            </Grid>
+            <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Diámetros (mm, separados por coma)" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+                    <TextBox x:Name="DiaBox" Text="3.5, 4.0, 4.5, 5.0" Margin="0,3,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Longitudes (mm, separadas por coma)" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+                    <TextBox x:Name="LenBox" Text="8, 10, 11.5, 13" Margin="0,3,0,0"/>
+                </StackPanel>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <CheckBox x:Name="TaperBox" Content="Cuerpo cónico" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                <TextBlock Text="Ápice / plataforma:" VerticalAlignment="Center"/>
+                <TextBox x:Name="ApexBox" Text="0.75" Width="50" Margin="6,0,16,0"/>
+                <TextBlock Text="Ø interno del manguito (0 = auto):" VerticalAlignment="Center"/>
+                <TextBox x:Name="SleeveBox" Text="0" Width="50" Margin="6,0,0,0"/>
+            </StackPanel>
+            <TextBlock Text="Origen de las medidas (se guarda como nota)" Margin="0,10,0,3" Foreground="{StaticResource AccentSoft}" FontWeight="SemiBold"/>
+            <TextBox x:Name="NoteBox" Text="Archivo y medidas del fabricante / distribuidor"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="18,8,18,16">
+            <Button Content="Importar" Width="100" Margin="0,0,8,0" IsDefault="True" Click="Ok_Click"/>
+            <Button Content="Cancelar" Width="100" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

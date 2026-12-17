@@ -26,6 +26,7 @@ namespace ImplantPlan
         void ResetPhase2()
         {
             mentals.Clear(); guidePoly.Clear(); guidePolyClosed = false; curveDrag = -1;
+            ResetTeeth();
         }
 
         // ------------------------------------------------------------------
@@ -241,6 +242,7 @@ namespace ImplantPlan
         // ------------------------------------------------------------------
         void DrawPhase2Overlay(SliceView v)
         {
+            DrawRotTrace(v);
             foreach (var m in mentals)
             {
                 var a = v.Proj(m);
@@ -261,6 +263,7 @@ namespace ImplantPlan
 
         void AddPhase2Models()
         {
+            AddTeethModels();
             foreach (var m in mentals)
                 View3D.Children.Add(new SphereVisual3D { Center = m, Radius = 1.4, Fill = Brushes.Yellow });
             int n = guidePoly.Count;

@@ -51,6 +51,31 @@ namespace ImplantPlan
     /// <summary>Renderizado de volumen por trazado de rayos (proyección ortogonal). Modos: 0 hueso sombreado, 1 composición piel + hueso, 2 MIP.</summary>
     public static class VolumeRender
     {
+        // Rampa de color por densidad (relativa al umbral): hueso esponjoso cálido -> cortical marfil -> esmalte blanco -> metal celeste.
+        static readonly double[] RampPos = { 0, 300, 800, 1400, 2200 };
+        static readonly double[][] RampCol =
+        {
+            new[] { 196.0, 150, 105 }, new[] { 222.0, 188, 140 }, new[] { 242.0, 230, 200 }, new[] { 246.0, 246, 248 }, new[] { 170.0, 220, 255 }
+        };
+
+        static void Ramp(double rel, out double r, out double g, out double b)
+        {
+            if (rel <= RampPos[0]) { r = RampCol[0][0]; g = RampCol[0][1]; b = RampCol[0][2]; return; }
+            for (int i = 1; i < RampPos.Length; i++)
+            {
+                if (rel <= RampPos[i])
+                {
+                    double t = (rel - RampPos[i - 1]) / (RampPos[i] - RampPos[i - 1]);
+                    r = RampCol[i - 1][0] + (RampCol[i][0] - RampCol[i - 1][0]) * t;
+                    g = RampCol[i - 1][1] + (RampCol[i][1] - RampCol[i - 1][1]) * t;
+                    b = RampCol[i - 1][2] + (RampCol[i][2] - RampCol[i - 1][2]) * t;
+                    return;
+                }
+            }
+            int n = RampPos.Length - 1;
+            r = RampCol[n][0]; g = RampCol[n][1]; b = RampCol[n][2];
+        }
+
         public static byte[] Render(VolumeGrid g, double yawDeg, double pitchDeg, double zoom, int mode, double thr, int size)
         {
             double yaw = yawDeg * Math.PI / 180, pit = pitchDeg * Math.PI / 180;
@@ -98,7 +123,7 @@ namespace ImplantPlan
                             r = gg = b = 20 + 235 * t;
                         }
                     }
-                    else if (mode == 0)
+                    else if (mode == 0 || mode == 3)
                     {
                         for (int s = 0; s < steps; s++)
                         {
@@ -113,7 +138,13 @@ namespace ImplantPlan
                             // hueso menos denso (esponjoso) más cálido, más denso más claro
                             double tone = (v0 - thr) / 1200.0; tone = tone < 0 ? 0 : (tone > 1 ? 1 : tone);
                             double spec = 70 * Math.Pow(sh, 18) * depth;
-                            r = (214 + 32 * tone) * f + spec; gg = (184 + 56 * tone) * f + spec; b = (140 + 85 * tone) * f + spec;
+                            if (mode == 3)
+                            {
+                                double cr, cg, cb;
+                                Ramp(v0 - thr, out cr, out cg, out cb);
+                                r = cr * f + spec; gg = cg * f + spec; b = cb * f + spec;
+                            }
+                            else { r = (214 + 32 * tone) * f + spec; gg = (184 + 56 * tone) * f + spec; b = (140 + 85 * tone) * f + spec; }
                             break;
                         }
                     }

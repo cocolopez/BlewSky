@@ -63,6 +63,8 @@ namespace ImplantPlan
 
         void InitWizard()
         {
+            SetupRot();
+            InitMaximize();
             BuildSteps();
             wizTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
             wizTimer.Tick += (s, e) => { SyncSliders(); UpdateWizard(); };
@@ -187,6 +189,7 @@ namespace ImplantPlan
             StepBarText.Text = "Paso " + (shown + 1) + " de " + steps.Count + ": " + steps[shown].Name;
             BtnPrev.IsEnabled = shown > 0;
             BtnNext.IsEnabled = shown < steps.Count - 1;
+            NextLabel.Text = shown < steps.Count - 1 ? "Continuar: " + steps[shown + 1].Name : "Último paso";
 
             var blue = new SolidColorBrush(Color.FromRgb(0x2E, 0x8F, 0xF0));
             var panel = new SolidColorBrush(Color.FromRgb(0x13, 0x23, 0x3A));

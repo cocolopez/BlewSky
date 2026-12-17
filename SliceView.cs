@@ -115,6 +115,13 @@ namespace ImplantPlan
             DoLayout(false);
         }
 
+        /// <summary>Vuelve al zoom y la posición iniciales de la vista.</summary>
+        public void ResetView()
+        {
+            Zoom = 1; PanX = 0; PanY = 0;
+            DoLayout(true);
+        }
+
         public void DoLayout(bool raise)
         {
             double W = host.ActualWidth, H = host.ActualHeight;
