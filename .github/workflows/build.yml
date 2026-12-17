@@ -3,7 +3,13 @@ name: Build ImplantPlan (Windows)
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Etiqueta para publicar un Release (por ejemplo v0.3.0). Vacío = solo compilar.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -112,3 +118,41 @@ jobs:
         with:
           name: Blewsky-portable
           path: dist/Blewsky-portable-*.zip
+
+      - name: Publicar Release (instalador + portable + sumas SHA256)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.release_tag }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          if ($env:GITHUB_REF -like 'refs/tags/*') { $tag = $env:GITHUB_REF_NAME } else { $tag = $env:INPUT_TAG }
+          if (-not $tag) { throw "Falta la etiqueta del Release." }
+          if ($tag -ne "v$env:APP_VERSION") { Write-Host "AVISO: la etiqueta $tag no coincide con la version del proyecto ($env:APP_VERSION)." }
+          $dist = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          Get-ChildItem $dist -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Set-Content -Encoding ascii (Join-Path $dist 'SHA256SUMS.txt')
+          $notes = Join-Path $env:RUNNER_TEMP 'notas.md'
+          @(
+            "## Blewsky $tag",
+            "",
+            "**No es un dispositivo medico certificado. Uso bajo responsabilidad del profesional.** Software en desarrollo, no validado clinicamente.",
+            "",
+            "- **Blewsky-Setup-*.exe**: instalador (Windows 10/11, 64 bits). Sin firma digital: SmartScreen puede avisar.",
+            "- **Blewsky-portable-*.zip**: version portable, se descomprime y se ejecuta.",
+            "- **SHA256SUMS.txt**: sumas de verificacion de los archivos.",
+            "",
+            "Licencia MIT. Licencias de terceros en THIRD-PARTY-NOTICES.md (incluido en el programa)."
+          ) | Set-Content -Encoding utf8 $notes
+          $files = @(Get-ChildItem $dist -File | ForEach-Object { $_.FullName })
+          $pre = @()
+          if ($tag -match '^v0\.') { $pre = @('--prerelease') }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @files --clobber
+          } else {
+            gh release create $tag @files --title "Blewsky $tag" --notes-file $notes --target $env:GITHUB_SHA @pre
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Fallo la publicacion del Release" }
