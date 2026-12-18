@@ -7,6 +7,17 @@ namespace ImplantPlan
 {
     public enum BoolOp { Union, Intersect, Subtract }
 
+    /// <summary>
+    /// Comparador para claves long de aristas (a&lt;&lt;32|b). El hash por defecto de long hace XOR de las dos mitades y,
+    /// con vértices vecinos, casi todas las claves caen en el mismo casillero (se vuelve lentísimo).
+    /// </summary>
+    sealed class LongKeyComparer : IEqualityComparer<long>
+    {
+        public static readonly LongKeyComparer I = new LongKeyComparer();
+        public bool Equals(long x, long y) { return x == y; }
+        public int GetHashCode(long k) { return (int)(((ulong)k * 0x9E3779B97F4A7C15UL) >> 32); }
+    }
+
     /// <summary>Resumen de una malla: tamaño, si es hermética (watertight), área y volumen.</summary>
     public sealed class MeshStats
     {
@@ -152,7 +163,7 @@ namespace ImplantPlan
         public static MeshStats Analyze(TriMesh m)
         {
             var s = new MeshStats { Vertices = m.V.Count, Triangles = m.T.Count / 3 };
-            var directed = new Dictionary<long, int>();
+            var directed = new Dictionary<long, int>(LongKeyComparer.I);
             double area = 0, vol = 0;
             for (int t = 0; t + 2 < m.T.Count; t += 3)
             {
@@ -211,7 +222,7 @@ namespace ImplantPlan
         /// <summary>Vértices que están en un borde abierto (para no moverlos si se pide fijar el borde).</summary>
         static bool[] BoundaryVertices(TriMesh m)
         {
-            var directed = new HashSet<long>();
+            var directed = new HashSet<long>(LongKeyComparer.I);
             for (int t = 0; t + 2 < m.T.Count; t += 3)
             {
                 int a = m.T[t], b = m.T[t + 1], c = m.T[t + 2];

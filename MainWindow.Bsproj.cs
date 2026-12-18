@@ -189,6 +189,7 @@ namespace ImplantPlan
                 var target = Modules.Get(proj.Module);
                 string moduleMsg = "";
                 if (!target.Available) { target = Modules.Get(Modules.Implantes); moduleMsg = " Era un proyecto de otro módulo que todavía no está disponible; se abrió en Implantes."; }
+                else if (target.Id != Modules.Implantes) target = Modules.Get(Modules.Implantes);
                 ApplyModule(target);
 
                 Rebuild3D();

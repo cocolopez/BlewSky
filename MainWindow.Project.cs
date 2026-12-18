@@ -172,7 +172,9 @@ namespace ImplantPlan
                 cb.Click += (s, e) => { var pm2 = (ProjModel)((CheckBox)s).Tag; pm2.Visible = ((CheckBox)s).IsChecked == true; Rebuild3D(); };
                 var ub = new Button { Content = "Usar como escaneo (alinear)", Margin = new Thickness(18, 2, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(6, 2, 6, 2), Tag = pmod };
                 ub.Click += UseAsScan_Click;
-                row.Children.Add(cb); row.Children.Add(ub);
+                var eb = new Button { Content = "Editar malla...", Margin = new Thickness(18, 2, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Padding = ub.Padding, Tag = pmod };
+                eb.Click += (s, e) => OpenMeshEditor((ProjModel)((Button)s).Tag);
+                row.Children.Add(cb); row.Children.Add(ub); row.Children.Add(eb);
                 ProjMeshPanel.Children.Add(row);
             }
 
@@ -199,7 +201,7 @@ namespace ImplantPlan
             // se vuelve a leer el original (el de pantalla puede estar reducido o desplazado)
             try
             {
-                var m = ScanReader.Read(pmod.Info.Path);
+                var m = string.IsNullOrEmpty(pmod.Info.Path) ? pmod.Mesh : ScanReader.Read(pmod.Info.Path);
                 projModels.Remove(pmod);
                 SetScanFromMesh(m, pmod.Info.Path);
                 BuildProjectPanels();

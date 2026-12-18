@@ -82,7 +82,7 @@ namespace ImplantPlan
             for (int i = sep + 1; i < MenuModulo.Items.Count; i++)
             {
                 var it = MenuModulo.Items[i] as MenuItem;
-                if (it != null) it.IsEnabled = m.Available;
+                if (it != null) it.IsEnabled = m.Id == Modules.Implantes;
             }
             ApplyModuleChrome();
         }
@@ -92,7 +92,7 @@ namespace ImplantPlan
         {
             if (currentModule == null || ModeCombo == null || ToolbarRow == null || WizardRow == null || ComingSoonHost == null ||
                 MenuImplantes == null || MenuDientes == null || TabAsistente == null || TabOpciones == null || RightTabs == null) return;
-            bool impl = currentModule.Available;
+            bool impl = currentModule.Id == Modules.Implantes;
             ToolbarRow.Visibility = impl && ModeCombo.SelectedIndex != 1 ? Visibility.Visible : Visibility.Collapsed;
             WizardRow.Visibility = impl ? Visibility.Visible : Visibility.Collapsed;
             MenuImplantes.Visibility = impl ? Visibility.Visible : Visibility.Collapsed;
@@ -101,7 +101,40 @@ namespace ImplantPlan
             TabOpciones.Visibility = impl ? Visibility.Visible : Visibility.Collapsed;
             if (!impl && (RightTabs.SelectedItem == TabAsistente || RightTabs.SelectedItem == TabOpciones)) RightTabs.SelectedItem = TabProyecto;
             ComingSoonHost.Visibility = impl ? Visibility.Collapsed : Visibility.Visible;
-            if (!impl) BuildComingSoon(currentModule);
+            if (!impl)
+            {
+                if (currentModule.Available) BuildToolsPage(currentModule);
+                else BuildComingSoon(currentModule);
+            }
+        }
+
+        /// <summary>Página de un módulo ya disponible que no usa las vistas de implantes (hoy: Herramientas).</summary>
+        void BuildToolsPage(ModuleInfo m)
+        {
+            ComingSoonHost.Children.Clear();
+            var accent = TryFindResource("Accent") as Brush ?? Brushes.DodgerBlue;
+            var dim = new SolidColorBrush(Color.FromRgb(0x9F, 0xB6, 0xD3));
+            var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 600, Margin = new Thickness(24) };
+            panel.Children.Add(new TextBlock { Text = m.Name, FontSize = 30, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White });
+            panel.Children.Add(new TextBlock { Text = m.Summary, FontSize = 15, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 14) });
+            var open = new Button { Content = "Editar malla...", Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14 };
+            var st = TryFindResource("AccentBtn") as Style;
+            if (st != null) open.Style = st;
+            open.Click += (s, e) => OpenMeshEditor(null);
+            panel.Children.Add(open);
+            panel.Children.Add(new TextBlock { Text = "Incluye", FontWeight = FontWeights.SemiBold, Foreground = accent, Margin = new Thickness(0, 16, 0, 4) });
+            if (m.Planned != null)
+                foreach (var item in m.Planned)
+                    panel.Children.Add(new TextBlock { Text = "•  " + item, TextWrapping = TextWrapping.Wrap, Foreground = dim, Margin = new Thickness(0, 1, 0, 1) });
+            panel.Children.Add(new TextBlock
+            {
+                Text = "La ventana de edición se abre aparte. Elegí el escaneo o un modelo del proyecto (o abrí un archivo) y, al terminar, exportá el STL o agregalo al proyecto: se ve en el módulo Implantes y se guarda en el .bsproj.",
+                TextWrapping = TextWrapping.Wrap, Foreground = dim, Margin = new Thickness(0, 14, 0, 10)
+            });
+            var back = new Button { Content = "Volver a Implantes", Padding = new Thickness(14, 4, 14, 4), HorizontalAlignment = HorizontalAlignment.Left };
+            back.Click += (s, e) => SetModule(Modules.Implantes);
+            panel.Children.Add(back);
+            ComingSoonHost.Children.Add(panel);
         }
 
         void BuildComingSoon(ModuleInfo m)

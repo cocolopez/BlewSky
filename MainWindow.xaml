@@ -70,6 +70,7 @@
                     </MenuItem>
                     <MenuItem Header="_Herramientas">
                         <MenuItem Header="Asistente de bienvenida..." Click="Welcome_Click"/>
+                        <MenuItem Header="Editar malla (reparar, recortar, reducir, vaciar)..." Click="EditMesh_Click"/>
                 <MenuItem Header="Importar modelo de implante (STL del fabricante)..." Click="ImportModel_Click"/>
                 <MenuItem Header="Pedir modelos a un fabricante (texto)..." Click="RequestModels_Click"/>
                         <MenuItem Header="Agregar implante..." Click="AddImplant_Click"/>

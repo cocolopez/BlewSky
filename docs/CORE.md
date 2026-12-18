@@ -25,3 +25,21 @@ Todo está en el namespace `ImplantPlan`. Las mallas son `TriMesh { List<Vector3
 
 ## Modules (Core/Modules.cs)
 Lista de módulos (`Id`, `Name`, `Available`, `Summary`, `Planned`). Para activar uno: poner `Available = true` y mostrar/ocultar sus pestañas, barras y menús en `ApplyModuleChrome()` (`MainWindow.Core.cs`).
+
+## MeshOps: edición de mallas (etapa 1; Core/MeshFill.cs, MeshCut.cs, MeshDecimate.cs, MeshHollow.cs)
+| Función | Qué hace |
+|---|---|
+| `BoundaryLoops(m)`, `LoopPerimeter` | Bordes abiertos como listas ordenadas de vértices. |
+| `FillHoles(m, maxPerimetroMm, refinar, suavizado)` | Cierra agujeros: triangulación de área mínima (≤ 90 vértices) o recorte de orejas; con `refinar` subdivide y suaviza el parche (estilo Liepa). |
+| `RemoveSmallComponents`, `KeepLargestComponent` | Islas. |
+| `OrientConsistently(m, out caras)` | Normales coherentes y hacia afuera. |
+| `Repair(m, maxHoleMm, suavizado, out RepairReport)` | Reparar en un paso. |
+| `ClipPlane(m, punto, normal, tapar)` | Recorte con plano (+ tapa). |
+| `ClipPolygon(m, curva, dirección, conservarDentro)` | Recorte con curva proyectada. |
+| `CloseBase(m, abajo, distancia)` | Cierra la base (extiende paredes o corta). |
+| `RemoveRegionAndFill(m, centro, radio, suavizado)` | Quitar brackets / attachments. |
+| `Decimate(m, triángulos)` | Reducción por error cuádrico. |
+| `Hollow(m, pared, vóxel, drenajes, Ø, abajo, InfillKind, celda, grosor)` | Vaciado con drenajes y relleno (panal / triángulos / retícula). |
+
+`LongKeyComparer` (en MeshOps.cs) es obligatorio para cualquier `Dictionary<long,…>` / `HashSet<long>` con claves de aristas: el hash por defecto de `long` colisiona y vuelve todo lentísimo.
+La ventana está en `MeshEditWindow.cs` y se conecta en `MainWindow.MeshEdit.cs`.

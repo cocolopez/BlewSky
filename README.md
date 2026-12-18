@@ -113,8 +113,11 @@ Doble clic sobre un corte (con la herramienta Navegar) o sobre el 3D, o la tecla
 
 La clasificación usa los nombres de archivo y carpeta (pano, ceph/lateral, guía, corona, escaneo…).
 
+## Editar malla (módulo Herramientas)
+Ventana para reparar escaneos y modificar cualquier malla STL: rellenar agujeros, quitar islas, suavizar, recortar con plano o con una curva dibujada, cerrar la base, quitar brackets y attachments, reducir triángulos, vaciar (con drenajes y relleno interno panal / triángulos / retícula), unir mallas (simple o booleana por vóxeles) y exportar STL, con deshacer / rehacer y control de si la malla es hermética. Se abre desde *Herramientas → Editar malla...*. Ver `docs/EDICION-MALLAS.md`.
+
 ## Módulos (selector en la barra superior)
-Debajo del menú hay una fila con los módulos: **Implantes, Ortodoncia, IBT, Férulas, Prótesis removible, Coronas y Herramientas** (también en el menú *Módulo*). Cada módulo muestra sus propias pestañas, barras y menús. Hoy solo **Implantes** está activo; los demás muestran una pantalla de "Próximamente" con lo que van a incluir. La lista de módulos está en `Core/Modules.cs`.
+Debajo del menú hay una fila con los módulos: **Implantes, Ortodoncia, IBT, Férulas, Prótesis removible, Coronas y Herramientas** (también en el menú *Módulo*). Cada módulo muestra sus propias pestañas, barras y menús. Hoy están activos **Implantes** y **Herramientas** (edición de mallas); los demás muestran una pantalla de "Próximamente" con lo que van a incluir. La lista de módulos está en `Core/Modules.cs`.
 
 ## Proyecto completo (.bsproj)
 **Archivo → Guardar proyecto completo (.bsproj)** guarda en un solo archivo el módulo activo, la referencia al DICOM (la carpeta y el tamaño de vóxel; el DICOM **no** se copia), el plan (el mismo contenido que un `.iplan`: implantes, nervio, arco, paciente, ventanas, curva, transformación del escaneo) y las mallas (escaneo original, guía y modelos del proyecto, en STL binario). Es un zip: se puede abrir con cualquier programa de zip (`plan.json` + carpeta `meshes/`). **Archivo → Abrir proyecto (.bsproj)** lo restaura; si la carpeta del DICOM cambió de lugar, pregunta dónde está. El hueso 3D no se guarda: se vuelve a generar del CBCT. Los `.bsproj` que estén dentro de una carpeta de proyecto aparecen en la pestaña *Proyecto*.
