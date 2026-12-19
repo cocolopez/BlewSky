@@ -1,0 +1,109 @@
+[
+  {
+    "Name": "Kit genérico de ejemplo",
+    "Note": "Valores de EJEMPLO, no son de ningún fabricante. Completá con los datos de TU kit.",
+    "KeyHeight": 0,
+    "ExtraDepth": 0,
+    "UndersizeSoft": 0.7,
+    "UndersizeMedium": 0.4,
+    "UndersizeHard": 0.2,
+    "Drills": [
+      {
+        "Name": "Fresa piloto Ø 2,0",
+        "Diameter": 2.0,
+        "Lengths": [
+          10,
+          13,
+          16,
+          20
+        ],
+        "Kind": "Piloto",
+        "Note": ""
+      },
+      {
+        "Name": "Fresa Ø 2,8",
+        "Diameter": 2.8,
+        "Lengths": [
+          10,
+          13,
+          16,
+          20
+        ],
+        "Kind": "Escalonada",
+        "Note": ""
+      },
+      {
+        "Name": "Fresa Ø 3,3",
+        "Diameter": 3.3,
+        "Lengths": [
+          10,
+          13,
+          16,
+          20
+        ],
+        "Kind": "Escalonada",
+        "Note": ""
+      },
+      {
+        "Name": "Fresa Ø 3,8",
+        "Diameter": 3.8,
+        "Lengths": [
+          10,
+          13,
+          16,
+          20
+        ],
+        "Kind": "Escalonada",
+        "Note": ""
+      },
+      {
+        "Name": "Fresa Ø 4,3",
+        "Diameter": 4.3,
+        "Lengths": [
+          10,
+          13,
+          16,
+          20
+        ],
+        "Kind": "Escalonada",
+        "Note": ""
+      },
+      {
+        "Name": "Fresa Ø 4,8",
+        "Diameter": 4.8,
+        "Lengths": [
+          10,
+          13,
+          16,
+          20
+        ],
+        "Kind": "Escalonada",
+        "Note": ""
+      },
+      {
+        "Name": "Fresa Ø 5,3",
+        "Diameter": 5.3,
+        "Lengths": [
+          10,
+          13,
+          16,
+          20
+        ],
+        "Kind": "Escalonada",
+        "Note": ""
+      },
+      {
+        "Name": "Fresa Ø 6,0",
+        "Diameter": 6.0,
+        "Lengths": [
+          10,
+          13,
+          16,
+          20
+        ],
+        "Kind": "Escalonada",
+        "Note": ""
+      }
+    ]
+  }
+]

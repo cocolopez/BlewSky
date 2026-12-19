@@ -43,3 +43,16 @@ Lista de módulos (`Id`, `Name`, `Available`, `Summary`, `Planned`). Para activa
 
 `LongKeyComparer` (en MeshOps.cs) es obligatorio para cualquier `Dictionary<long,…>` / `HashSet<long>` con claves de aristas: el hash por defecto de `long` colisiona y vuelve todo lentísimo.
 La ventana está en `MeshEditWindow.cs` y se conecta en `MainWindow.MeshEdit.cs`.
+
+## Etapa 2 (Core/Safety.cs, Cavity.cs, GuideTypes.cs, DrillKit.cs, StackedGuide.cs, BoneReduction.cs, LibraryImport.cs, PlanningSettings.cs)
+| Clase | Qué hace |
+|---|---|
+| `SafetyChecker.Check(...)` | Avisos implante–implante / nervio / pared ósea / cavidad. `SafetySettings` guarda las distancias (rojo / amarillo). `MeasureBoneWall` mide el espesor de hueso alrededor del eje. |
+| `CavityTracer.Grow(vol, puntos, nombre, airHu, radio, protecciónFuga)` → `CavityMask` | Trazado de seno / fosa nasal por crecimiento de región; `Contains`, `DistanceTo`, `ClearanceTo(implante)`, `FloorAt(x,y)`, `ToMesh`, `FloorMesh`. |
+| `GuideParams.For(GuideType)`, `ReductionPlane` | Valores de partida por tipo de guía y plano de reducción ósea. `GuideBuilder.Build` y `GuideFromScan.Build` aceptan cobertura / holgura / plano (parámetros nuevos opcionales: sin ellos se comportan como antes). |
+| `DrillPlanner.Build(kit, ...)`, `DrillKitCatalog` | Secuencia de fresado desde un kit JSON. |
+| `StackedGuide.Build(...)` | Base con collares y pines + niveles encastrables. Usa `MeshOps.BooleanMany` (unión y resta de varias mallas cerradas por vóxeles) y `MeshPrims.Cylinder`. |
+| `BoneReduction` | Recorta el hueso por el plano, muestreo con lo reducido como aire y plantilla de verificación en arco. |
+| `LibraryImporter.Import(carpeta, datos)` | Suma catálogos JSON y STL a los del usuario sin pisar nada. |
+| `PlanningSettings` | Distancias, kit y densidad que se recuerdan (`planificacion.json`). |
+La integración con la ventana está en `MainWindow.Safety.cs`, `MainWindow.Guides2.cs`, `MainWindow.Drilling.cs` y `FormDialog.cs`.

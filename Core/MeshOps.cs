@@ -495,7 +495,7 @@ namespace ImplantPlan
         const float Inf = 1e20f;
 
         /// <summary>Distancia euclídea² (en vóxeles) al vóxel con valor 0 más cercano (transformada de distancia de Felzenszwalb).</summary>
-        static void Edt(float[] a, int nx, int ny, int nz)
+        internal static void Edt(float[] a, int nx, int ny, int nz)
         {
             EdtPass(a, nx, ny, nz, 0);
             EdtPass(a, nx, ny, nz, 1);

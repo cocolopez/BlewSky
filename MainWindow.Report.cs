@@ -238,6 +238,7 @@ namespace ImplantPlan
                 }
                 // ---- observaciones, parámetros de la guía y firma ----
                 g.Dispose();
+                AddDrillingPages(doc);
                 page = doc.AddPage(); page.Size = PageSize.A4;
                 g = XGraphics.FromPdfPage(page);
                 double yy = M + 8;

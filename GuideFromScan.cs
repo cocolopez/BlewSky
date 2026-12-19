@@ -20,10 +20,11 @@ namespace ImplantPlan
             public int X0, X1, Y0, Y1, Z0, Z1;
         }
 
-        public static TriMesh Build(TriMesh scan, List<ImplantItem> imps, bool inferior, double thick, double clear, Action<string> log, List<GuideWindow> wins = null, GuideText txt = null, Vector3? removal = null)
+        public static TriMesh Build(TriMesh scan, List<ImplantItem> imps, bool inferior, double thick, double clear, Action<string> log, List<GuideWindow> wins = null, GuideText txt = null, Vector3? removal = null, double coverage = 0)
         {
             if (imps.Count == 0) throw new InvalidOperationException("Colocá al menos un implante antes de generar la guía.");
-            const double g = 0.25, margin = 12.0;
+            const double g = 0.25;
+            double margin = coverage > 0 ? coverage : 12.0;   // cobertura según el tipo de guía
 
             double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
             foreach (var im in imps)

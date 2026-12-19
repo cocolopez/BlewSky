@@ -39,10 +39,13 @@ namespace ImplantPlan
                         if (!inside[x + nx * y]) f[x + nx * (y + ny * z)] = -1f;
         }
 
-        public static TriMesh Build(Volume vol, List<ImplantItem> imps, bool inferior, double thr, double thick, Action<string> log, List<GuideWindow> wins = null, GuideText txt = null)
+        public static TriMesh Build(Volume vol, List<ImplantItem> imps, bool inferior, double thr, double thick, Action<string> log, List<GuideWindow> wins = null, GuideText txt = null, GuideParams gp = null)
         {
             if (imps.Count == 0) throw new InvalidOperationException("Colocá al menos un implante antes de generar la guía.");
-            const double g = 0.4, margin = 13.0, R = 11.0;
+            const double g = 0.4;
+            double R = gp != null ? gp.Coverage : 11.0, margin = R + 2.0;     // cobertura según el tipo de guía (sin parámetros: como antes)
+            double surfOff = gp != null ? gp.Offset : 0.3;                    // holgura entre la superficie y la guía
+            ReductionPlane? red = gp != null ? gp.Reduction : null;           // plano de reducción ósea: lo que queda del lado reducido no cuenta como superficie
 
             double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
             foreach (var im in imps)
@@ -96,16 +99,16 @@ namespace ImplantPlan
                     if (inferior)
                     {
                         for (int k = k1; k >= k0; k--)
-                            if (vol.Data[vx + vol.W * (vy + vol.H * k)] > thr) { surf = k * vol.Sz; break; }
+                            if (vol.Data[vx + vol.W * (vy + vol.H * k)] > thr && !(red.HasValue && red.Value.IsRemoved(new System.Numerics.Vector3((float)(vx * vol.Sx), (float)(vy * vol.Sy), (float)(k * vol.Sz))))) { surf = k * vol.Sz; break; }
                     }
                     else
                     {
                         for (int k = k0; k <= k1; k++)
-                            if (vol.Data[vx + vol.W * (vy + vol.H * k)] > thr) { surf = k * vol.Sz; break; }
+                            if (vol.Data[vx + vol.W * (vy + vol.H * k)] > thr && !(red.HasValue && red.Value.IsRemoved(new System.Numerics.Vector3((float)(vx * vol.Sx), (float)(vy * vol.Sy), (float)(k * vol.Sz))))) { surf = k * vol.Sz; break; }
                     }
                     if (double.IsNaN(surf)) continue;
-                    double zA = inferior ? surf + 0.3 : surf - thick;
-                    double zB = inferior ? surf + thick : surf - 0.3;
+                    double zA = inferior ? surf + surfOff : surf - thick;
+                    double zB = inferior ? surf + thick : surf - surfOff;
                     int ga = (int)Math.Ceiling((zA - oz) / g), gb = (int)Math.Floor((zB - oz) / g);
                     for (int gz = Math.Max(1, ga); gz <= Math.Min(nz - 2, gb); gz++)
                     { f[gx + nx * (gy + ny * gz)] = 1f; local++; }

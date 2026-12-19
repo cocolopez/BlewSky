@@ -20,7 +20,7 @@ namespace ImplantPlan
 {
     public partial class MainWindow : Window
     {
-        enum Tool { Nav, Implant, Nerve, Arch, Ruler, Mental, GuideCurve }
+        enum Tool { Nav, Implant, Nerve, Arch, Ruler, Mental, GuideCurve, Cavity }
 
         // ---- estado ----
         Volume vol;
@@ -465,7 +465,7 @@ namespace ImplantPlan
                 double reach = im.Dia / 2 + safety + 2;
                 if (!cut && dmin > reach) continue;
                 double op = (cut || dmin < im.Dia / 2) ? 0.75 : 0.3;
-                Brush br = im == sel ? Brushes.OrangeRed : Brushes.DodgerBlue;
+                Brush br = new SolidColorBrush(ImplantColor(im, im == sel));
                 if (im.Tapered) v.Taper(h.u, h.v, ap.u, ap.v, im.Dia, im.Dia * im.ApexRatio, br, op);
                 else v.Line(h.u, h.v, ap.u, ap.v, br, Math.Max(2, im.Dia * v.Scale), op);
                 v.Line(h.u, h.v, ap.u, ap.v, Brushes.White, 1, 0.9);
@@ -530,6 +530,7 @@ namespace ImplantPlan
             {
                 switch (tool)
                 {
+                    case Tool.Cavity: CavityPick(P); break;
                     case Tool.Nav:
                         {
                             var hit = HitImplant(v, u, vv);
@@ -1073,6 +1074,8 @@ namespace ImplantPlan
                 if (v != vol) return;
                 boneMesh = m;
                 boneModel = m.T.Count > 0 ? MakeModel(ToGeometry(m), Color.FromRgb(232, 222, 200)) : null;
+                reductionBoneModel = null;
+                if (reduction.HasValue) ApplyReductionModels();
                 Rebuild3D();
                 View3D.ZoomExtents();
                 SetStatus("Hueso 3D listo (" + (m.T.Count / 3) + " triángulos).");
@@ -1191,7 +1194,9 @@ namespace ImplantPlan
             View3D.Children.Add(new DefaultLights());
             AddPhase2Models();
             if (boneModel != null && ShowBone.IsChecked == true)
-                View3D.Children.Add(new ModelVisual3D { Content = boneModel });
+                View3D.Children.Add(new ModelVisual3D { Content = reductionBoneModel ?? boneModel });
+            AddPlanningModels();
+            ScheduleSafetyCheck();
             guideVisual = null;
             if (guideModel != null && ShowGuide.IsChecked == true)
             {
@@ -1235,14 +1240,14 @@ namespace ImplantPlan
                 var cmod = catalog.FirstOrDefault(x => x.Display == im.Model);
                 var shape = cmod != null ? ImplantMesh.Build(im, cmod.MeshFile) : null;
                 GeometryModel3D gm;
-                if (shape != null) gm = MakeModel(shape, im == sel ? Colors.OrangeRed : Colors.DodgerBlue);
+                if (shape != null) gm = MakeModel(shape, ImplantColor(im, im == sel));
                 else
                 {
                     var mb = new MeshBuilder(false, false);
                     if (im.Tapered) mb.AddCone(im.Head, im.Dir, im.Dia / 2, im.Dia / 2 * im.ApexRatio, im.Len, true, true, 24);
                     else mb.AddCylinder(im.Head, im.Apex, im.Dia, 24);
                     mb.AddCylinder(im.Head, im.Head - im.Dir * 1.5, im.Dia + 0.8, 24);
-                    gm = MakeModel(mb.ToMesh(), im == sel ? Colors.OrangeRed : Colors.DodgerBlue);
+                    gm = MakeModel(mb.ToMesh(), ImplantColor(im, im == sel));
                 }
                 View3D.Children.Add(new ModelVisual3D { Content = gm });
                 var ax = new MeshBuilder(false, false);
@@ -1545,11 +1550,12 @@ namespace ImplantPlan
                 SetStatus("Generando guía quirúrgica...");
                 Action<string> lg = s => Dispatcher.BeginInvoke(new Action(() => SetStatus(s)));
                 GuideBuilder.Outline = ValidCurveOutline();
-                var scanW = scanAligned ? scanWorld : null;
+                var gp = CurrentGuideParams(thr, thick, Math.Max(0.05, Num(ClearBox, 0.2)));
+                var scanW = (scanAligned && (gp == null || gp.UseScan)) ? scanWorld : null;
                 double clear = Math.Max(0.05, Num(ClearBox, 0.2));
                 var wl = windows.ToList(); var gt = guideText;
                 NVec? rem = (BlockoutCheck.IsChecked == true && scanW != null) ? (NVec?)InsertionAxis(list, inf) : null;
-                var m = await Task.Run(() => scanW != null ? GuideFromScan.Build(scanW, list, inf, thick, clear, lg, wl, gt, rem) : GuideBuilder.Build(v, list, inf, thr, thick, lg, wl, gt));
+                var m = await Task.Run(() => scanW != null ? GuideFromScan.Build(scanW, list, inf, thick, clear, lg, wl, gt, rem, gp != null ? gp.Coverage : 0) : GuideBuilder.Build(v, list, inf, thr, thick, lg, wl, gt, gp));
                 guideMesh = m;
                 guideModel = MakeModel(ToGeometry(m), Color.FromArgb(255, 90, 200, 230));
                 Rebuild3D();
@@ -1677,6 +1683,17 @@ namespace ImplantPlan
             public List<double[]> Mental { get; set; } = new List<double[]>();
             public List<double[]> GuideCurve { get; set; } = new List<double[]>();
             public bool GuideCurveClosed { get; set; }
+            // etapa 2 (se agregan sin romper los planes viejos)
+            public List<CavityDto> Cavities { get; set; } = new List<CavityDto>();
+            public double[] Reduction { get; set; }          // punto (3) + normal hacia el hueso que se conserva (3)
+            public string GuideType { get; set; }
+        }
+
+        public class CavityDto
+        {
+            public string Name { get; set; }
+            public List<double[]> Seeds { get; set; } = new List<double[]>();
+            public double Threshold { get; set; } = -400;
         }
 
         void SavePlan_Click(object sender, RoutedEventArgs e)
@@ -1705,6 +1722,7 @@ namespace ImplantPlan
                 for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) plan.ScanR[i * 3 + j] = scanXf.R[i, j];
                 plan.ScanT = (double[])scanXf.T.Clone();
             }
+            FillPlanningState(plan);
             return plan;
         }
 
@@ -1784,6 +1802,7 @@ namespace ImplantPlan
                 RefreshImplantList(); UpdateSelectionControls();
                 ResetUndo();
                 RefreshAll(false); Rebuild3D();
+                await RestorePlanningState(plan);
                 SetStatus("Plan abierto: " + label + scanMsg);
                 return true;
             }

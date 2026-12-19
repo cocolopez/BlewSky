@@ -71,6 +71,7 @@
                     <MenuItem Header="_Herramientas">
                         <MenuItem Header="Asistente de bienvenida..." Click="Welcome_Click"/>
                         <MenuItem Header="Editar malla (reparar, recortar, reducir, vaciar)..." Click="EditMesh_Click"/>
+                        <MenuItem Header="Importar biblioteca desde una carpeta (implantes, manguitos, kits)..." Click="ImportLibrary_Click"/>
                 <MenuItem Header="Importar modelo de implante (STL del fabricante)..." Click="ImportModel_Click"/>
                 <MenuItem Header="Pedir modelos a un fabricante (texto)..." Click="RequestModels_Click"/>
                         <MenuItem Header="Agregar implante..." Click="AddImplant_Click"/>
@@ -114,6 +115,20 @@
                         <MenuItem Header="Recargar catálogo" Click="ReloadCatalog_Click"/>
                         <Separator/>
                         <MenuItem Header="Eliminar implante seleccionado" Click="DeleteImplant_Click"/>
+                        <Separator/>
+                        <MenuItem Header="Avisos de planificación: distancias..." Click="SafetySettings_Click"/>
+                        <MenuItem Header="Mostrar / ocultar el panel de avisos" Click="ToggleSafety_Click"/>
+                        <Separator/>
+                        <MenuItem Header="Trazar seno maxilar (3 puntos en los cortes)" Click="TraceSinus_Click"/>
+                        <MenuItem Header="Trazar fosa nasal (3 puntos en los cortes)" Click="TraceNasal_Click"/>
+                        <MenuItem Header="Quitar trazados de seno y fosa nasal" Click="ClearCavities_Click"/>
+                        <Separator/>
+                        <MenuItem x:Name="MenuGuideType" Header="Tipo de guía"/>
+                        <MenuItem Header="Plano de reducción ósea..." Click="Reduction_Click"/>
+                        <MenuItem Header="Plantilla de verificación de la reducción..." Click="ReductionTemplate_Click"/>
+                        <MenuItem Header="Guía apilable (niveles con pines)..." Click="Stacked_Click"/>
+                        <Separator/>
+                        <MenuItem Header="Kit de fresas y secuencia de fresado..." Click="DrillKit_Click"/>
                     </MenuItem>
                     <MenuItem x:Name="MenuDientes" Header="_Dientes virtuales">
                         <MenuItem Header="Mostrar / ocultar dientes virtuales en 3D" Click="ToggleOpt_Click" Tag="Crown"/>
@@ -147,10 +162,16 @@
 
         <StatusBar DockPanel.Dock="Bottom">
             <StatusBarItem DockPanel.Dock="Right">
+                <TextBlock x:Name="SafetyBadge" Visibility="Collapsed" Cursor="Hand" FontWeight="SemiBold" MouseLeftButtonUp="SafetyBadge_Click" ToolTip="Avisos de planificación. Clic para ver el detalle."/>
+            </StatusBarItem>
+            <StatusBarItem DockPanel.Dock="Right">
                 <TextBlock x:Name="ErrorBadge" Visibility="Collapsed" Cursor="Hand" FontWeight="SemiBold" Foreground="#FFD27A" MouseLeftButtonUp="ErrorBadge_Click" ToolTip="Hubo errores. Clic para ver el registro."/>
             </StatusBarItem>
             <TextBlock x:Name="StatusText" Text="Listo. Abrí una carpeta DICOM o cargá el caso de demostración."/>
         </StatusBar>
+
+        <!-- panel inferior con los avisos de planificación -->
+        <Border x:Name="SafetyHost" DockPanel.Dock="Bottom" Height="130" Visibility="Collapsed" Background="#0E1A2B" BorderBrush="#24405F" BorderThickness="0,1,0,0"/>
 
         <!-- panel inferior con el registro de errores (se abre desde la barra de estado o Ayuda) -->
         <Border x:Name="ErrorLogHost" DockPanel.Dock="Bottom" Height="190" Visibility="Collapsed" Background="#0E1A2B" BorderBrush="#24405F" BorderThickness="0,1,0,0"/>

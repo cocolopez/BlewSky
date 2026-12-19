@@ -46,6 +46,8 @@ namespace ImplantPlan
             ErrorLog.Cleared += () => Dispatcher.BeginInvoke(new Action(UpdateErrorBadge));
             UpdateErrorBadge();
 
+            InitPlanning();
+            InitGuides2();
             ApplyModule(currentModule);
         }
 

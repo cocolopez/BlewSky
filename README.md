@@ -113,6 +113,9 @@ Doble clic sobre un corte (con la herramienta Navegar) o sobre el 3D, o la tecla
 
 La clasificación usa los nombres de archivo y carpeta (pano, ceph/lateral, guía, corona, escaneo…).
 
+## Planificación avanzada
+Avisos de planificación en tiempo real (implante–implante, nervio, pared ósea vestibular / lingual, seno y fosa nasal) con las distancias configurables; trazado asistido de seno maxilar y fosa nasal con 3 puntos; tipos de guía (dento, muco y osteosoportada); plano de reducción ósea que se refleja en la guía; guía apilable con niveles y pines; secuencia de fresado por implante en el informe PDF con kit de fresas propio; e importación de bibliotecas desde una carpeta. Ver `docs/PLANIFICACION.md`.
+
 ## Editar malla (módulo Herramientas)
 Ventana para reparar escaneos y modificar cualquier malla STL: rellenar agujeros, quitar islas, suavizar, recortar con plano o con una curva dibujada, cerrar la base, quitar brackets y attachments, reducir triángulos, vaciar (con drenajes y relleno interno panal / triángulos / retícula), unir mallas (simple o booleana por vóxeles) y exportar STL, con deshacer / rehacer y control de si la malla es hermética. Se abre desde *Herramientas → Editar malla...*. Ver `docs/EDICION-MALLAS.md`.
 

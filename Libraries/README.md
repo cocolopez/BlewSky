@@ -73,3 +73,28 @@ Los STL se esperan en milímetros, con el eje del diente alineado a Z y la cara 
 ## Reglas para las bibliotecas que se compartan
 - Subí solo datos y archivos propios, o de los que tengas autorización escrita para redistribuir. **No subas STL, catálogos escaneados ni imágenes de fabricantes sin permiso.**
 - Medidas tomadas de un catálogo público: anotá la fuente en `Note` y recordá que son orientativas.
+
+## Formato de `kits.json` (kits de fresas) — ya lo lee el programa
+Lista de kits. **Los valores del ejemplo no son de ningún fabricante: cargá los de tu kit.**
+```json
+[
+  {
+    "Name": "Mi kit",
+    "Note": "Origen de las medidas",
+    "KeyHeight": 0,
+    "ExtraDepth": 0,
+    "UndersizeSoft": 0.7, "UndersizeMedium": 0.4, "UndersizeHard": 0.2,
+    "Drills": [
+      { "Name": "Fresa piloto", "Diameter": 2.0, "Lengths": [10, 13, 16, 20], "Kind": "Piloto" },
+      { "Name": "Fresa 2,8", "Diameter": 2.8, "Lengths": [10, 13, 16, 20], "Kind": "Escalonada" },
+      { "Name": "Perfilador", "Diameter": 4.1, "Kind": "Perfilador" }
+    ]
+  }
+]
+```
+- `KeyHeight`: distancia (mm) entre el tope de la fresa y el borde superior del manguito cuando la fresa llega a fondo.
+- `ExtraDepth`: fresado extra respecto de la longitud del implante (mm).
+- `Undersize...`: cuánto más finita que el implante termina la última fresa, según el hueso.
+- `Kind`: `Piloto`, `Escalonada` (o vacío), `Perfilador` (solo se agrega en hueso duro) o `Macho` (no entra en la secuencia).
+- `Lengths`: longitudes de trabajo disponibles; si ninguna llega a la profundidad necesaria con la guía, el informe lo avisa.
+Se guarda en la carpeta de datos como `kits.json`. Con *Herramientas → Importar biblioteca desde una carpeta* se suman kits, implantes y manguitos de cualquier carpeta que tenga estos JSON.
