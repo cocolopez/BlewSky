@@ -435,26 +435,45 @@ namespace ImplantPlan
                 for (long i = s; i < e; i++) scratch[i] = float.MaxValue;
             });
             float inv = 1f / g.Step;
-            for (int t = 0; t + 2 < m.T.Count; t += 3)
+            // los triángulos se reparten por capas (k) y cada capa se procesa en paralelo: cada vóxel pertenece a una sola capa, así que no hay carreras
+            int nt = m.T.Count / 3;
+            int slabs = Math.Max(1, Math.Min(256, nz / 4));
+            int slabH = (nz + slabs - 1) / slabs;
+            var lists = new List<int>[slabs];
+            for (int q = 0; q < slabs; q++) lists[q] = new List<int>();
+            for (int t = 0; t < nt; t++)
             {
-                var a = (m.V[m.T[t]] - g.Origin) * inv;
-                var b = (m.V[m.T[t + 1]] - g.Origin) * inv;
-                var c = (m.V[m.T[t + 2]] - g.Origin) * inv;
-                var lo = Vector3.Min(a, Vector3.Min(b, c)); var hi = Vector3.Max(a, Vector3.Max(b, c));
-                int i0 = Math.Max(0, (int)Math.Floor(lo.X - band)), i1 = Math.Min(nx - 1, (int)Math.Ceiling(hi.X + band));
-                int j0 = Math.Max(0, (int)Math.Floor(lo.Y - band)), j1 = Math.Min(ny - 1, (int)Math.Ceiling(hi.Y + band));
-                int k0 = Math.Max(0, (int)Math.Floor(lo.Z - band)), k1 = Math.Min(nz - 1, (int)Math.Ceiling(hi.Z + band));
-                for (int k = k0; k <= k1; k++)
-                    for (int j = j0; j <= j1; j++)
-                    {
-                        long row = nx * ((long)j + (long)ny * k);
-                        for (int i = i0; i <= i1; i++)
-                        {
-                            float d2 = DistSqPointTri(new Vector3(i, j, k), a, b, c);
-                            if (d2 < band2 && d2 < scratch[row + i]) scratch[row + i] = d2;
-                        }
-                    }
+                var a = (m.V[m.T[t * 3]] - g.Origin) * inv;
+                var b = (m.V[m.T[t * 3 + 1]] - g.Origin) * inv;
+                var c = (m.V[m.T[t * 3 + 2]] - g.Origin) * inv;
+                float zlo = Math.Min(a.Z, Math.Min(b.Z, c.Z)), zhi = Math.Max(a.Z, Math.Max(b.Z, c.Z));
+                int k0 = Math.Max(0, (int)Math.Floor(zlo - band)), k1 = Math.Min(nz - 1, (int)Math.Ceiling(zhi + band));
+                for (int q = k0 / slabH; q <= k1 / slabH && q < slabs; q++) lists[q].Add(t);
             }
+            Parallel.For(0, slabs, slab =>
+            {
+                int ks = slab * slabH, ke = Math.Min(nz - 1, ks + slabH - 1);
+                foreach (int t in lists[slab])
+                {
+                    var a = (m.V[m.T[t * 3]] - g.Origin) * inv;
+                    var b = (m.V[m.T[t * 3 + 1]] - g.Origin) * inv;
+                    var c = (m.V[m.T[t * 3 + 2]] - g.Origin) * inv;
+                    var lo = Vector3.Min(a, Vector3.Min(b, c)); var hi = Vector3.Max(a, Vector3.Max(b, c));
+                    int i0 = Math.Max(0, (int)Math.Floor(lo.X - band)), i1 = Math.Min(nx - 1, (int)Math.Ceiling(hi.X + band));
+                    int j0 = Math.Max(0, (int)Math.Floor(lo.Y - band)), j1 = Math.Min(ny - 1, (int)Math.Ceiling(hi.Y + band));
+                    int k0 = Math.Max(ks, (int)Math.Floor(lo.Z - band)), k1 = Math.Min(ke, (int)Math.Ceiling(hi.Z + band));
+                    for (int k = k0; k <= k1; k++)
+                        for (int j = j0; j <= j1; j++)
+                        {
+                            long row = nx * ((long)j + (long)ny * k);
+                            for (int ii = i0; ii <= i1; ii++)
+                            {
+                                float d2 = DistSqPointTri(new Vector3(ii, j, k), a, b, c);
+                                if (d2 < band2 && d2 < scratch[row + ii]) scratch[row + ii] = d2;
+                            }
+                        }
+                }
+            });
             float st = g.Step;
             Parallel.For(0, (int)((n + 65535) / 65536), blk =>
             {

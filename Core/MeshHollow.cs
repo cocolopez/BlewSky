@@ -85,7 +85,7 @@ namespace ImplantPlan
                     f[idx] = res;
                 }
             });
-            return Extract(f, g);
+            return RepairNonManifold(Extract(f, g));
         }
 
         static float Near(float x, float c)

@@ -56,3 +56,20 @@ La ventana está en `MeshEditWindow.cs` y se conecta en `MainWindow.MeshEdit.cs`
 | `LibraryImporter.Import(carpeta, datos)` | Suma catálogos JSON y STL a los del usuario sin pisar nada. |
 | `PlanningSettings` | Distancias, kit y densidad que se recuerdan (`planificacion.json`). |
 La integración con la ventana está en `MainWindow.Safety.cs`, `MainWindow.Guides2.cs`, `MainWindow.Drilling.cs` y `FormDialog.cs`.
+
+## Etapa 3 (Core/Splint.cs)
+| Función | Qué hace |
+|---|---|
+| `HeightMap.Build(malla, direcciónDeRetiro, celda, margen)` | Mapa de alturas visto desde el lado de retiro. |
+| `UndercutMap(malla, dirección)` | Por vértice, cuánto queda escondido bajo la superficie visible (mm). |
+| `SuggestInsertion(malla)` | Dirección con menos superficie mirando hacia atrás (aproximada). |
+| `DistanceMap(a, b, máx)` | Distancia de cada vértice de A a la superficie de B (mapa de contactos). |
+| `OpenAboutHinge(malla, traslación, pivote, eje, grados)` | Apertura simple: traslación + giro sobre un eje de bisagra. |
+| `BuildSplint(arcada, curvaDelLímite, antagonista, SplintParams)` | Genera la férula: blockout, holgura, espesor, borde recto o festoneado, plano / rampas / indentaciones. |
+La ventana está en `SplintWindow.cs` y se conecta en `MainWindow.Splint.cs`.
+
+## Mejoras de la etapa 3
+- `RepairNonManifold(malla)` (Core/MeshFill.cs): quita los triángulos de aristas no-manifold y vuelve a cerrar los huecos; solo se queda con el resultado si mejora. Se aplica a la férula y al vaciado por vóxeles.
+- `BuildSplint` informa en `SplintResult` el ajuste real (`MinClearance`, `TrappedVertices`, `RemovalTrapped`, `FitSummary`) y `BuildSplintMulti(..., IList<TriMesh> antagonistas, ...)` barre varias posiciones de la arcada opuesta.
+- `Articulator` (Core/Articulator.cs): `MandibleMotion` (protrusiva, lateralidades con Bennett, apertura) y `SweepAntagonist`.
+- La distancia exacta de los vóxeles cercanos a la superficie (`RefineBand`) ahora se calcula en paralelo por capas: acelera booleanas, offset, vaciado y férulas.

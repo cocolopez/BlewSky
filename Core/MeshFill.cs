@@ -346,6 +346,44 @@ namespace ImplantPlan
         }
 
         // ---------------------------------------------------------------------
+        //  Aristas no-manifold (típicas de la extracción por vóxeles)
+        // ---------------------------------------------------------------------
+        /// <summary>
+        /// Quita los triángulos que comparten una arista con más de dos caras (o con la misma orientación) y vuelve a cerrar los huecos chicos.
+        /// Repite hasta 'iterations' veces. Cambia una porción mínima de la malla (típicamente menos del 0,1 %).
+        /// </summary>
+        public static TriMesh RepairNonManifold(TriMesh m, int iterations = 4, double maxHoleMm = 4.0)
+        {
+            Func<TriMesh, int> problems = x => { var a = Analyze(x); return a.BoundaryEdges + a.NonManifoldEdges; };
+            var cur = m; var best = m; int bestScore = problems(m);
+            if (bestScore == 0) return m;
+            for (int it = 0; it < iterations; it++)
+            {
+                var dir = new Dictionary<long, List<int>>(LongKeyComparer.I);
+                int nt = cur.T.Count / 3;
+                for (int t = 0; t < nt; t++)
+                    for (int e = 0; e < 3; e++)
+                    {
+                        long k = ((long)cur.T[t * 3 + e] << 32) | (uint)cur.T[t * 3 + (e + 1) % 3];
+                        List<int> l; if (!dir.TryGetValue(k, out l)) { l = new List<int>(1); dir[k] = l; }
+                        l.Add(t);
+                    }
+                var bad = new HashSet<int>();
+                foreach (var kv in dir) if (kv.Value.Count > 1) foreach (int t in kv.Value) bad.Add(t);
+                if (bad.Count == 0) break;
+                var r = new TriMesh();
+                r.V.AddRange(cur.V);
+                for (int t = 0; t < nt; t++)
+                    if (!bad.Contains(t)) { r.T.Add(cur.T[t * 3]); r.T.Add(cur.T[t * 3 + 1]); r.T.Add(cur.T[t * 3 + 2]); }
+                int filled;
+                cur = FillHoles(Compact(r), maxHoleMm, false, 0, null, out filled);
+                int sc = problems(cur);
+                if (sc < bestScore) { best = cur; bestScore = sc; if (sc == 0) break; }   // solo se conserva si de verdad mejora
+            }
+            return best;
+        }
+
+        // ---------------------------------------------------------------------
         //  Islas (componentes pequeños)
         // ---------------------------------------------------------------------
         /// <summary>Etiqueta cada triángulo con su componente (triángulos que comparten vértices). Devuelve la cantidad de componentes.</summary>
