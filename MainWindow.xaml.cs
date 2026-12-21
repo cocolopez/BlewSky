@@ -1106,7 +1106,7 @@ namespace ImplantPlan
             try
             {
                 IsEnabled = false; SetStatus("Leyendo el STL...");
-                scanOrig = await Task.Run(() => ScanReader.Read(dlg.FileName));
+                scanOrig = await Task.Run(() => ScanReader.Read(dlg.FileName)); segData = null;
                 scanPath = dlg.FileName;
                 scanWorld = null; scanModel = null; scanAligned = false; landmarks.Clear();
                 scanXf = null; scanIndex = null; scanDisplay = null; scanErrModel = null; retModel = null;
@@ -1178,7 +1178,7 @@ namespace ImplantPlan
 
         void ClearScan_Click(object sender, RoutedEventArgs e)
         {
-            scanOrig = null; scanWorld = null; scanModel = null; scanAligned = false;
+            scanOrig = null; scanWorld = null; scanModel = null; scanAligned = false; segData = null;
             scanPath = null; scanXf = null; scanIndex = null; scanDisplay = null; scanErrModel = null; retModel = null;
             ErrMapCheck.IsChecked = false;
             landmarks.Clear(); LandmarkToggle.IsChecked = false; pickingLandmarks = false;

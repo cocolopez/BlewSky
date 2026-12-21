@@ -193,7 +193,7 @@ namespace ImplantPlan
         //  Suavizado
         // =====================================================================
         /// <summary>Lista de vecinos por vértice en formato compacto: vecinos de i = nb[start[i] .. start[i+1]).</summary>
-        static void Adjacency(TriMesh m, out int[] start, out int[] nb)
+        internal static void Adjacency(TriMesh m, out int[] start, out int[] nb)
         {
             var keys = new List<long>(m.T.Count * 2);
             for (int t = 0; t + 2 < m.T.Count; t += 3)

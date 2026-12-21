@@ -46,7 +46,7 @@ namespace ImplantPlan
                 Planned = new[] { "Línea de terminación editable y eje de inserción", "Corona desde biblioteca de dientes con cemento y contactos", "Puentes con conectores", "Coronas sobre implantes con scan body" } },
             new ModuleInfo { Id = Herramientas, Name = "Herramientas", Available = true,
                 Summary = "Edición de mallas STL: sirve para cualquier modelo o escaneo cargado.",
-                Planned = new[] { "Reparar escaneo en un paso (agujeros, islas, normales coherentes, suavizado)", "Recortar con un plano o con una curva dibujada sobre la malla y cerrar la base", "Quitar brackets y attachments de un escaneo y rellenar la superficie", "Reducir triángulos", "Vaciar con pared, drenajes y relleno interno (panal, triángulos o retícula)", "Unir mallas (simple o booleana) y exportar STL", "Deshacer y rehacer, con conteo de triángulos y estado hermético" } }
+                Planned = new[] { "Reparar escaneo en un paso (agujeros, islas, normales coherentes, suavizado)", "Recortar con un plano o con una curva dibujada sobre la malla y cerrar la base", "Quitar brackets y attachments de un escaneo y rellenar la superficie", "Reducir triángulos", "Vaciar con pared, drenajes y relleno interno (panal, triángulos o retícula)", "Unir mallas (simple o booleana) y exportar STL", "Segmentar dientes del escaneo (semillas, curvatura, pincel, margen gingival, medidas y numeración FDI)", "Deshacer y rehacer, con conteo de triángulos y estado hermético" } }
         };
 
         public static ModuleInfo Get(string id)

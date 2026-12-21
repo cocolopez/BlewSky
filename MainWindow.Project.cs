@@ -37,7 +37,7 @@ namespace ImplantPlan
 
         void SetScanFromMesh(TriMesh m, string path)
         {
-            scanOrig = m; scanPath = path;
+            scanOrig = m; scanPath = path; segData = null;
             scanWorld = null; scanModel = null; scanAligned = false; landmarks.Clear();
             scanXf = null; scanIndex = null; scanDisplay = null; scanErrModel = null; retModel = null;
             LandmarkToggle.IsChecked = false;

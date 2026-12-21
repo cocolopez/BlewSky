@@ -113,6 +113,9 @@ Doble clic sobre un corte (con la herramienta Navegar) o sobre el 3D, o la tecla
 
 La clasificación usa los nombres de archivo y carpeta (pano, ceph/lateral, guía, corona, escaneo…).
 
+## Segmentación de dientes
+En un escaneo intraoral: semillas + curvatura (sin IA) para separar coronas y encía, pincel, dividir / fusionar, margen gingival dibujado, medidas por diente (mesiodistal, vestibulolingual, altura), numeración FDI sugerida, hueso del CBCT como referencia, exportación de cada diente a STL y guardado en el proyecto. Base para ortodoncia e IBT. Ver `docs/SEGMENTACION.md`.
+
 ## Férulas oclusales y placas (módulo Férulas)
 A partir de mallas de las arcadas (sin CBCT): dirección de inserción con mapa de socavados en colores y blockout automático, límite dibujado sobre la malla, cáscara con espesor mínimo y holgura, borde recto o festoneado, superficie oclusal plana / con rampas caninas / con indentaciones del antagonista, dimensión vertical y mapa de contactos, y exportación a STL. Ver `docs/FERULAS.md`. Hoy están activos los módulos Implantes, Férulas y Herramientas.
 

@@ -23,7 +23,7 @@ namespace ImplantPlan
 
         void ClearScanState()
         {
-            scanOrig = null; scanPath = null; scanWorld = null; scanModel = null; scanAligned = false; landmarks.Clear();
+            scanOrig = null; scanPath = null; scanWorld = null; scanModel = null; scanAligned = false; segData = null; landmarks.Clear();
             scanXf = null; scanIndex = null; scanDisplay = null; scanErrModel = null; retModel = null;
             LandmarkToggle.IsChecked = false;
             ScanStatus.Text = "Sin escaneo. Con un escaneo alineado, la guía se diseña sobre él.";
@@ -58,6 +58,8 @@ namespace ImplantPlan
                 p.Meshes.Add(new BsMesh { Id = "guide", Role = "guide", Name = "Guía quirúrgica" });
                 meshes["guide"] = guideMesh;
             }
+            if (segData != null && scanOrig != null && segData.VertexLabels != null && segData.VertexLabels.Length == scanOrig.V.Count)
+                p.Segmentations.Add(BsSegmentation.From(segData, scanOrig));
             int n = 0;
             foreach (var pm in projModels)
             {
@@ -161,6 +163,13 @@ namespace ImplantPlan
                 if (!await ApplyPlan(plan, path, scanInPlan ? scanMesh : null)) return;
 
                 if (scanMesh != null && !scanInPlan) SetScanFromMesh(scanMesh, scanEntry.SourcePath);
+                segData = null;
+                if (scanOrig != null && proj.Segmentations != null)
+                    foreach (var sg in proj.Segmentations.Where(x => x.MeshId == "scan"))
+                    {
+                        try { segData = sg.ToData(scanOrig); }
+                        catch (Exception exs) { ErrorLog.Add(exs, "Abrir proyecto: segmentación"); lr.Warnings.Add("No se pudo restaurar la segmentación de dientes: " + exs.Message); }
+                    }
 
                 var ge = proj.Meshes.FirstOrDefault(m => m.Role == "guide");
                 TriMesh gm = null;

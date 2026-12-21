@@ -73,3 +73,15 @@ La ventana está en `SplintWindow.cs` y se conecta en `MainWindow.Splint.cs`.
 - `BuildSplint` informa en `SplintResult` el ajuste real (`MinClearance`, `TrappedVertices`, `RemovalTrapped`, `FitSummary`) y `BuildSplintMulti(..., IList<TriMesh> antagonistas, ...)` barre varias posiciones de la arcada opuesta.
 - `Articulator` (Core/Articulator.cs): `MandibleMotion` (protrusiva, lateralidades con Bennett, apertura) y `SweepAntagonist`.
 - La distancia exacta de los vóxeles cercanos a la superficie (`RefineBand`) ahora se calcula en paralelo por capas: acelera booleanas, offset, vaciado y férulas.
+
+## Etapa 4 (Core/ToothSegmentation.cs, Core/SegmentationData.cs)
+| Clase / función | Qué hace |
+|---|---|
+| `MeshGraph`, `VertexLocator` | Vecinos y normales de cada vértice; búsqueda del vértice más cercano a un punto. |
+| `MeanCurvature` | Curvatura media con signo por vértice (convexo +, cóncavo −). |
+| `AutoGumSeeds`, `Segment` | Semillas de encía automáticas y crecimiento competitivo desde semillas (costo mayor al cruzar concavidades). |
+| `Brush`, `Merge`, `Split`, `SetMargin` | Corrección manual: pincel, fusionar, dividir y margen gingival dibujado (la curva se pega al surco; rechaza lazos que no cierran el diente). |
+| `Measure`, `SuggestFdi` | Eje, anchos y altura por diente; numeración FDI sugerida. |
+| `ToTriangleLabels`, `ToVertexLabels`, `EncodeLabels`, `DecodeLabels`, `ToothMesh` | Guardado en el proyecto (por triángulo, comprimido) y exportación de cada diente (con base cerrada opcional). |
+| `BsSegmentation` | Formato dentro del `.bsproj` (campo nuevo `Segmentations`; los proyectos viejos abren igual). |
+La ventana está en `SegmentationWindow.cs` y se conecta en `MainWindow.Segmentation.cs`.

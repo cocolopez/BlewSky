@@ -312,7 +312,7 @@ namespace ImplantPlan
                 string stl = Path.Combine(AppPaths.DataDir, "tc-modelo.stl");
                 try { Directory.CreateDirectory(AppPaths.DataDir); MeshTools.WriteStl(stl, mesh, "TC del modelo"); } catch (Exception) { stl = null; }
 
-                scanOrig = mesh; scanPath = stl;
+                scanOrig = mesh; scanPath = stl; segData = null;
                 scanWorld = null; scanModel = null; scanAligned = false; landmarks.Clear();
                 scanXf = null; scanIndex = null; scanDisplay = null; scanErrModel = null; retModel = null;
                 LandmarkToggle.IsChecked = false;

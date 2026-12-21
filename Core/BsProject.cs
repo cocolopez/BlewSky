@@ -56,6 +56,8 @@ namespace ImplantPlan
         /// <summary>Plan del módulo (para Implantes, el mismo contenido que un .iplan: implantes, nervio, arco, paciente, ventanas, curva de la guía, transformación del escaneo).</summary>
         public JsonNode Plan { get; set; }
         public List<BsMesh> Meshes { get; set; } = new List<BsMesh>();
+        /// <summary>Segmentaciones de dientes de los escaneos (etapa 4). Los proyectos anteriores no lo traen.</summary>
+        public List<BsSegmentation> Segmentations { get; set; } = new List<BsSegmentation>();
         public string Notes { get; set; } = "";
     }
 
