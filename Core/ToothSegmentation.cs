@@ -80,6 +80,8 @@ namespace ImplantPlan
     {
         public int Label;
         public Vector3 Center, MarginCenter, LongAxis, Mesiodistal, Vestibulolingual;
+        /// <summary>Punta de la corona (cúspide o borde incisal): centro de los puntos más altos según el eje del diente.</summary>
+        public Vector3 Tip;
         public double MdWidth, VlWidth, Height, AreaMm2;
         public int Vertices;
     }
@@ -89,7 +91,7 @@ namespace ImplantPlan
     /// (los bordes caen en las concavidades: margen gingival y espacios entre dientes), con herramientas de corrección manual.
     /// Etiquetas: 0 = encía, 1..N = dientes.
     /// </summary>
-    public static class ToothSegmentation
+    public static partial class ToothSegmentation
     {
         // =====================================================================
         //  Curvatura
@@ -365,7 +367,17 @@ namespace ImplantPlan
                 var l = verts.Select(v => (double)Vector3.Dot(P[v], dir)).OrderBy(x => x).ToList();
                 return Percentile(l, 0.99) - Percentile(l, 0.01);
             };
-            res.MdWidth = width(tangent); res.VlWidth = width(radial); res.Height = width(axis);
+            res.VlWidth = width(radial); res.Height = width(axis);
+            // ancho mesiodistal "clínico": se mide en la franja de la corona donde están los puntos de contacto (25–90 % de la altura), no en el cuello
+            var ax = verts.Select(v => (double)Vector3.Dot(P[v], axis)).OrderBy(x => x).ToList();
+            double aLo = Percentile(ax, 0.005), aHi = Percentile(ax, 0.995), hh = aHi - aLo;
+            var band = verts.Where(v => { double a = Vector3.Dot(P[v], axis); return a >= aLo + 0.25 * hh && a <= aLo + 0.90 * hh; }).ToList();
+            if (band.Count < 8) band = verts;
+            var bl = band.Select(v => (double)Vector3.Dot(P[v], tangent)).OrderBy(x => x).ToList();
+            res.MdWidth = Percentile(bl, 0.99) - Percentile(bl, 0.01);
+            var tipSet = verts.Where(v => Vector3.Dot(P[v], axis) >= aLo + 0.97 * hh).ToList();
+            if (tipSet.Count == 0) tipSet = verts.OrderByDescending(v => Vector3.Dot(P[v], axis)).Take(5).ToList();
+            var tp = Vector3.Zero; foreach (int v in tipSet) tp += P[v]; res.Tip = tp / tipSet.Count;
             double area = 0;
             for (int t = 0; t + 2 < g.Mesh.T.Count; t += 3)
                 if (labels[g.Mesh.T[t]] == label && labels[g.Mesh.T[t + 1]] == label && labels[g.Mesh.T[t + 2]] == label)

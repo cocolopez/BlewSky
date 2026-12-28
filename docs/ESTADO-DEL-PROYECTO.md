@@ -1,0 +1,51 @@
+# Estado del proyecto Blewsky (para retomar en otro chat)
+
+Programa de planificación dental 3D para Windows: C# / WPF / .NET 8, compilación en GitHub Actions. El plan de etapas está en `Plan_etapas_Blewsky.txt` (se sube aparte). Este archivo resume lo hecho, cómo está organizado el código y lo que falta.
+
+## Cómo se trabajó (importante para seguir)
+- En el entorno de trabajo (Linux) **no se puede compilar WPF**: solo se compila y se prueba con pruebas automáticas la parte de cálculo (`Core/` y algunos archivos de modelos), con un proyecto de pruebas aparte. Las ventanas WPF (construidas en código) se revisaron solo por sintaxis, nombres duplicados y que cada `Click=` del XAML tenga su método. **Nunca se compilaron ni se probaron a mano: es el mayor riesgo.** Si el build de GitHub falla, hay que pasar el log para corregirlo.
+- Las pruebas de `Core/` son 12 grupos: `""`, `prof`, `s2`, `s2b`, `s3`, `s3b`, `s4`, `s4b`, `s5a`, `s5b`, `s5c`, `s5d`; todas pasan. Se probó solo con mallas sintéticas (ninguna con escaneos o tomografías reales).
+- Cada etapa entrega el proyecto completo como `bs.zip`. Al descomprimir se salta la carpeta `.github`, así que **hay que reemplazar a mano `.github/workflows/build.yml` en el repositorio** (la versión nueva publica releases con tag `v*`).
+- Todo está en español (interfaz, documentos y comentarios).
+
+## Hecho
+| Etapa | Qué incluye | Documento |
+|---|---|---|
+| 0 | Barra de módulos, carpeta `Core/`, deshacer/rehacer, proyecto `.bsproj`, panel de errores | `docs/CORE.md` |
+| 0b | Licencia MIT, avisos de terceros, aviso médico, catálogos genéricos, workflow de releases | `LICENSE`, `THIRD-PARTY-NOTICES.md`, `docs/NOMBRE-Y-MARCAS.md` |
+| 1 | Edición de mallas: reparar, rellenar, cortar, reducir, vaciar con relleno interno | `docs/EDICION-MALLAS.md` |
+| 2 | Seguridad de implantes, cavidades (seno, fosas), guías por tipo, guía apilada, kits de fresado, reducción ósea | `docs/PLANIFICACION.md` |
+| 3 | Férulas oclusales y placas (socavados, blockout, cáscara, oclusión, articulador paramétrico, verificación del ajuste) | `docs/FERULAS.md` |
+| 4 | Segmentación de dientes del escaneo: semillas automáticas o manuales, pincel, dividir, fusionar, margen gingival, medidas, FDI con ausencias, exportación | `docs/SEGMENTACION.md` |
+| 5a | Análisis ortodóncico: Bolton, espacio, resalte, sobremordida, líneas medias, anchos | `docs/ORTODONCIA.md` |
+| 5b | Setup: mover dientes en ejes locales, simetría, colisiones, barra de espacio, IPR, attachments, botones, cortes para elásticos | `docs/ORTODONCIA.md` |
+| 5c | Etapas: límites por etapa, 4 estrategias, posiciones intermedias, animación, tablas CSV | `docs/ORTODONCIA.md` |
+| 5d | Modelos STL por etapa (base plana, etiqueta, hueco, línea de recorte) y retenedores removible y fijo | `docs/ORTODONCIA.md` |
+
+## Mapa del código
+- `Core/`: todo el cálculo (sin WPF). Mallas (`MeshOps*.cs`, `MeshFill.cs`, `MeshCut.cs`, `MeshDecimate.cs`, `MeshHollow.cs`), planificación (`Safety.cs`, `Cavity.cs`, `DrillKit.cs`), férulas (`Splint.cs`, `Articulator.cs`), segmentación (`ToothSegmentation*.cs`, `SegmentationData.cs`), ortodoncia (`OrthoAnalysis.cs`, `ToothMotion.cs`, `SetupEngine.cs`, `Attachments.cs`, `Staging.cs`, `StageModels.cs`, `StageBuilder.cs`, `OutputSettings.cs`), proyecto (`BsProject.cs`).
+- Ventanas (WPF, construidas en código): `MeshEditWindow`, `SplintWindow`, `SegmentationWindow`, `OrthoWindow`, `SetupWindow` (3 archivos parciales). La conexión con la ventana principal está en `MainWindow.*.cs` (por ejemplo `MainWindow.Ortho.cs`, `MainWindow.Segmentation.cs`).
+- Guardado: el `.bsproj` es un zip con `plan.json`, mallas STL, segmentaciones (etiquetas por triángulo, comprimidas) y el setup de ortodoncia (campo `Setup`). Los proyectos viejos abren igual.
+
+## Falta
+**Etapa 5 (lo que quedó afuera a propósito o por límites):**
+- Gizmo 3D completo (ya se puede arrastrar: Shift = mesial/vestibular, Ctrl = rotación).
+- Centro de resistencia en la raíz (los giros son alrededor de la corona; no hay raíces en el escaneo).
+- Modelos probados con impresión y termoformado reales; la línea de recorte es aproximada.
+- Diseñar el alineador mismo (hoy se exportan los modelos para termoformar).
+
+**Etapas del plan sin empezar:**
+- **6** (empezada, `docs/IBT.md`): falta eje de inserción y retenciones de la cubeta, y probar en Windows.
+- **7** Prótesis removible.
+- **8** Coronas, puentes y CAD.
+- **9** Segmentación craneofacial, vía aérea y cefalometría.
+- **10** Comunicación, informes y exportación.
+
+**Pendientes del usuario / decisiones:**
+- Reemplazar `.github/workflows/build.yml` en GitHub.
+- Revisar el nombre "Blewsky" (suena a "Blue Sky"; ver `docs/NOMBRE-Y-MARCAS.md`) y los nombres de marcas del catálogo de implantes.
+- Verificar la licencia de `fo-dicom.Codecs` (marcada en `THIRD-PARTY-NOTICES.md`).
+- **Probar en Windows** las ventanas nuevas con casos reales; cada documento de `docs/` tiene una lista corta de pruebas sugeridas al final.
+
+## Cómo seguir en otro chat
+Subí el `bs.zip` actual y `Plan_etapas_Blewsky.txt` (y este archivo viene dentro del zip). Pedí la etapa siguiente (6) o, si el build falla, pegá el log de GitHub Actions primero.

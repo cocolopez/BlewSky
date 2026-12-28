@@ -119,19 +119,27 @@ namespace ImplantPlan
             var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 600, Margin = new Thickness(24) };
             panel.Children.Add(new TextBlock { Text = m.Name, FontSize = 30, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White });
             panel.Children.Add(new TextBlock { Text = m.Summary, FontSize = 15, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 14) });
-            bool splintPage = m.Id == Modules.Ferulas;
-            var open = new Button { Content = splintPage ? "Diseñar férula..." : "Editar malla...", Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14 };
+            bool splintPage = m.Id == Modules.Ferulas, orthoPage = m.Id == Modules.Ortodoncia;
+            var open = new Button { Content = splintPage ? "Diseñar férula..." : orthoPage ? "Abrir el análisis ortodóncico..." : "Editar malla...", Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14 };
             var st = TryFindResource("AccentBtn") as Style;
             if (st != null) open.Style = st;
-            open.Click += (s, e) => { if (m.Id == Modules.Ferulas) OpenSplintWindow(); else OpenMeshEditor(null); };
+            open.Click += (s, e) => { if (m.Id == Modules.Ferulas) OpenSplintWindow(); else if (m.Id == Modules.Ortodoncia) OpenOrtho(); else OpenMeshEditor(null); };
             panel.Children.Add(open);
             panel.Children.Add(new TextBlock { Text = "Incluye", FontWeight = FontWeights.SemiBold, Foreground = accent, Margin = new Thickness(0, 16, 0, 4) });
             if (m.Planned != null)
                 foreach (var item in m.Planned)
                     panel.Children.Add(new TextBlock { Text = "•  " + item, TextWrapping = TextWrapping.Wrap, Foreground = dim, Margin = new Thickness(0, 1, 0, 1) });
+            if (m.Coming != null && m.Coming.Length > 0)
+            {
+                panel.Children.Add(new TextBlock { Text = "Todavía no disponible", FontWeight = FontWeights.SemiBold, Foreground = accent, Margin = new Thickness(0, 14, 0, 4) });
+                foreach (var item in m.Coming)
+                    panel.Children.Add(new TextBlock { Text = "•  " + item, TextWrapping = TextWrapping.Wrap, Foreground = dim, Margin = new Thickness(0, 1, 0, 1) });
+            }
             panel.Children.Add(new TextBlock
             {
-                Text = splintPage
+                Text = orthoPage
+                    ? "El análisis se abre en una ventana aparte: cargá las dos arcadas (en oclusión), segmentá y numerá los dientes y calculá. El caso se guarda dentro del .bsproj."
+                    : splintPage
                     ? "El diseñador se abre en una ventana aparte. Abrí la arcada (STL), dibujá el límite, elegí la dirección de inserción y generá la férula; después exportá el STL o agregala al proyecto (se guarda en el .bsproj)."
                     : "La ventana de edición se abre aparte. Elegí el escaneo o un modelo del proyecto (o abrí un archivo) y, al terminar, exportá el STL o agregalo al proyecto: se ve en el módulo Implantes y se guarda en el .bsproj.",
                 TextWrapping = TextWrapping.Wrap, Foreground = dim, Margin = new Thickness(0, 14, 0, 10)

@@ -60,6 +60,19 @@ namespace ImplantPlan
             }
             if (segData != null && scanOrig != null && segData.VertexLabels != null && segData.VertexLabels.Length == scanOrig.V.Count)
                 p.Segmentations.Add(BsSegmentation.From(segData, scanOrig));
+            if (orthoCase != null && !orthoCase.IsEmpty)
+            {
+                if (orthoCase.Setup != null) p.Setup = System.Text.Json.JsonSerializer.SerializeToNode(orthoCase.Setup);
+                foreach (var up in new[] { true, false })
+                {
+                    var m = up ? orthoCase.UpperMesh : orthoCase.LowerMesh; var sg = up ? orthoCase.UpperSeg : orthoCase.LowerSeg;
+                    if (m == null) continue;
+                    string id = up ? "ortho-upper" : "ortho-lower";
+                    p.Meshes.Add(new BsMesh { Id = id, Role = "ortho", Name = up ? orthoCase.UpperName : orthoCase.LowerName, Visible = false });
+                    meshes[id] = m;
+                    if (sg != null && sg.VertexLabels != null && sg.VertexLabels.Length == m.V.Count) { sg.MeshId = id; p.Segmentations.Add(BsSegmentation.From(sg, m)); }
+                }
+            }
             int n = 0;
             foreach (var pm in projModels)
             {
@@ -177,6 +190,24 @@ namespace ImplantPlan
                 {
                     guideMesh = gm;
                     guideModel = MakeModel(ToGeometry(gm), Color.FromArgb(255, 90, 200, 230));
+                }
+                orthoCase = new OrthoCase();
+                foreach (var oe in proj.Meshes.Where(m => m.Role == "ortho"))
+                {
+                    TriMesh om; if (!lr.Meshes.TryGetValue(oe.Id, out om)) continue;
+                    bool upO = oe.Id == "ortho-upper";
+                    if (upO) { orthoCase.UpperMesh = om; orthoCase.UpperName = oe.Name; } else { orthoCase.LowerMesh = om; orthoCase.LowerName = oe.Name; }
+                    var sgo = proj.Segmentations == null ? null : proj.Segmentations.FirstOrDefault(x => x.MeshId == oe.Id);
+                    if (sgo != null)
+                    {
+                        try { var data = sgo.ToData(om); if (upO) orthoCase.UpperSeg = data; else orthoCase.LowerSeg = data; }
+                        catch (Exception exo) { ErrorLog.Add(exo, "Abrir proyecto: ortodoncia"); lr.Warnings.Add("No se pudo restaurar la segmentación de ortodoncia: " + exo.Message); }
+                    }
+                }
+                if (proj.Setup != null)
+                {
+                    try { orthoCase.Setup = System.Text.Json.JsonSerializer.Deserialize<SetupData>(proj.Setup) ?? new SetupData(); }
+                    catch (Exception exs2) { ErrorLog.Add(exs2, "Abrir proyecto: setup"); lr.Warnings.Add("No se pudo restaurar el setup de ortodoncia: " + exs2.Message); }
                 }
                 int models = 0;
                 foreach (var me in proj.Meshes.Where(m => m.Role == "model"))

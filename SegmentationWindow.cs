@@ -45,8 +45,9 @@ namespace ImplantPlan
         Brush bgBrush, txtBrush, dimBrush;
 
         ComboBox occAxis, archKind, antAxis;
-        TextBox brushRadius, concavity, gumFraction;
-        CheckBox autoGum, closeBase, showBone;
+        TextBox brushRadius, concavity, gumFraction, mergeDepth;
+        CheckBox autoGum, closeBase, showBone, cleanAfter;
+        int rightCountSetting;
         Button undoBtn, redoBtn, saveBtn, segBtn;
 
         static readonly Color[] Palette =
@@ -142,15 +143,20 @@ namespace ImplantPlan
                 Lbl("Hacia dónde mira la cara de masticación de los dientes, qué arcada es y hacia dónde están los incisivos (sirve para las medidas y la numeración FDI):"),
                 occAxis, archKind, antAxis));
 
-            concavity = Box("25"); gumFraction = Box("6");
+            concavity = Box("25"); gumFraction = Box("6"); mergeDepth = Box("1.5");
+            cleanAfter = new CheckBox { Content = "Limpiar islas y bordes dentados después de segmentar", IsChecked = true, Foreground = txtBrush, Margin = new Thickness(0, 4, 0, 2) };
             autoGum = new CheckBox { Content = "Detectar la encía sola (borde del escaneo y parte baja)", IsChecked = true, Foreground = txtBrush, Margin = new Thickness(0, 4, 0, 2) };
             segBtn = Btn("Segmentar", Segment, true);
             leftPanel.Children.Add(Sec("2. Semillas y segmentación", true,
-                Lbl("Marcá UN punto sobre la corona de cada diente (en la cara oclusal o incisal). Si la encía no se detecta bien, marcá algunos puntos de encía."),
-                Btn("Marcar un diente (un clic por diente)", () => SetMode(Mode.ToothSeed), true),
+                Lbl("Opción rápida: el programa propone una semilla por diente (picos de altura). Es una SUGERENCIA: revisala, y quitá o agregá semillas a mano."),
+                Btn("Sugerir semillas automáticamente", SuggestSeedsUi, true),
+                Row(Tag("Fusión de cúspides (mm):"), mergeDepth),
+                Lbl("Más alto = junta más cúspides en un mismo diente (útil en molares); más bajo = separa más (útil en incisivos con bordes parejos)."),
+                Lbl("O marcá UN punto sobre la corona de cada diente (en la cara oclusal o incisal). Si la encía no se detecta bien, marcá algunos puntos de encía."),
+                Btn("Marcar un diente (un clic por diente)", () => SetMode(Mode.ToothSeed)),
                 Btn("Marcar encía (opcional)", () => SetMode(Mode.GumSeed)),
                 Btn("Quitar la última semilla", RemoveLastSeed),
-                autoGum,
+                autoGum, cleanAfter,
                 Row(Tag("Parte baja como encía (%):"), gumFraction),
                 Row(Tag("Peso de las concavidades:"), concavity),
                 Lbl("Más peso = los bordes siguen mejor los surcos (margen gingival y entre dientes)."),
@@ -176,8 +182,8 @@ namespace ImplantPlan
             showBone.Checked += (s, e) => Rebuild(false); showBone.Unchecked += (s, e) => Rebuild(false);
             leftPanel.Children.Add(Sec("4. Dientes, medidas y numeración", true,
                 toothList,
-                Row(Btn("Asignar FDI...", AssignFdi), Btn("Numerar automático", AutoFdi)),
-                Lbl("La numeración automática supone dientes consecutivos (sin ausencias) y parte la arcada por la mitad: revisala."),
+                Row(Btn("Asignar FDI...", AssignFdi), Btn("Numerar automático", AutoFdi), Btn("Línea media...", SetMidline)),
+                Lbl("La numeración automática detecta ausencias por los huecos entre dientes y parte la arcada por la mitad (o por la línea media que indiques): revisala."),
                 closeBase, showBone));
         }
 
@@ -223,17 +229,20 @@ namespace ImplantPlan
                 graph = g; curv = k; loc = new VertexLocator(m);
                 teeth.Clear(); seedVerts.Clear(); gumSeeds.Clear(); curve.Clear(); hist.Clear(); metrics.Clear();
                 labels = new int[m.V.Count]; nextLabel = 1; activeLabel = -1;
-                if (initial != null && initial.VertexLabels != null && initial.VertexLabels.Length == m.V.Count)
+                if (initial != null)
                 {
-                    labels = (int[])initial.VertexLabels.Clone();
-                    foreach (var t in initial.Teeth) { teeth.Add(new ToothInfo { Label = t.Label, Fdi = t.Fdi }); nextLabel = Math.Max(nextLabel, t.Label + 1); }
+                    if (initial.VertexLabels != null && initial.VertexLabels.Length == m.V.Count)
+                    {
+                        labels = (int[])initial.VertexLabels.Clone();
+                        foreach (var t in initial.Teeth) { teeth.Add(new ToothInfo { Label = t.Label, Fdi = t.Fdi }); nextLabel = Math.Max(nextLabel, t.Label + 1); }
+                    }
                     archKind.SelectedIndex = initial.Upper ? 0 : 1;
                     var o = initial.Occlusal; occAxis.SelectedIndex = o.Z > 0.5f ? 0 : o.Z < -0.5f ? 1 : o.Y > 0.5f ? 2 : o.Y < -0.5f ? 3 : o.X > 0.5f ? 4 : 5;
                     var a = initial.Anterior; antAxis.SelectedIndex = a.Y > 0.5f ? 0 : a.Y < -0.5f ? 1 : a.X > 0.5f ? 2 : 3;
                 }
                 busy = false;
                 Title = "Segmentación de dientes — " + name;
-                AfterChange(teeth.Count > 0 ? "Segmentación cargada." : "Malla lista: " + m.V.Count.ToString("N0") + " vértices. Indicá la orientación y marcá un punto en cada diente.", true);
+                AfterChange(teeth.Count > 0 && labels.Any(x => x != 0) ? "Segmentación cargada." : "Malla lista: " + m.V.Count.ToString("N0") + " vértices. Indicá la orientación y marcá un punto en cada diente.", true);
             }
             catch (Exception ex) { busy = false; ErrorLog.Add(ex, "Segmentación: preparar"); Say("No se pudo preparar la malla: " + ex.Message); }
             finally { busy = false; Mouse.OverrideCursor = null; UpdateButtons(); }
@@ -472,13 +481,42 @@ namespace ImplantPlan
                 var map = new Dictionary<int, int>(); for (int i = 0; i < seeds.Count; i++) map[i + 1] = seeds[i].Label;
                 var fin = new int[res.Length];
                 for (int i = 0; i < res.Length; i++) { int m; fin[i] = res[i] == 0 ? 0 : (map.TryGetValue(res[i], out m) ? m : 0); }
+                int cleaned = 0;
+                if (cleanAfter.IsChecked == true) cleaned = await Task.Run(() => ToothSegmentation.CleanLabels(g, fin, 60, 2));
                 labels = fin;
                 busy = false;
-                AfterChange("Segmentación lista. Revisá y corregí con el pincel, dividir, fusionar o el margen. Si un borde no sigue el surco, subí el peso de las concavidades.");
+                AfterChange((cleaned > 0 ? "Limpieza: " + cleaned.ToString("N0") + " vértices corregidos. " : "") + "Segmentación lista. Revisá y corregí con el pincel, dividir, fusionar o el margen. Si un borde no sigue el surco, subí el peso de las concavidades.");
             }
             catch (Exception ex) { ErrorLog.Add(ex, "Segmentación"); Say("No se pudo segmentar: " + ex.Message); }
             finally { busy = false; Mouse.OverrideCursor = null; UpdateButtons(); }
         }
+
+        async void SuggestSeedsUi()
+        {
+            if (mesh == null) { Say("Primero abrí un escaneo."); return; }
+            if (labels != null && labels.Any(x => x != 0) && MessageBox.Show(this, "Ya hay una segmentación. Las semillas nuevas la reemplazan al tocar \"Segmentar\". ¿Seguir?", "Sugerir semillas", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            var g = graph; var c = curv; var occ = Occlusal();
+            var sd = new SeedParams { MergeDepth = Math.Max(0.1, Num(mergeDepth, 1.5)) };
+            var sp = Params();
+            try
+            {
+                busy = true; UpdateButtons(); Mouse.OverrideCursor = Cursors.Wait; Say("Buscando los dientes...");
+                var found = await Task.Run(() => ToothSegmentation.SuggestSeeds(g, c, occ, sd, sp));
+                teeth.Clear(); seedVerts.Clear(); nextLabel = 1; activeLabel = -1;
+                foreach (var seeds in found.OrderBy(x => NVec.Dot(mesh.V[x[0]], Right())))
+                {
+                    int label = nextLabel++;
+                    seedVerts[label] = seeds; teeth.Add(new ToothInfo { Label = label, Fdi = 0 });
+                }
+                busy = false;
+                RefreshList(); Marks(); UpdateButtons();
+                Say(found.Count + " semilla(s) sugerida(s) (marcadas en verde). Revisalas: si hay un diente partido o dos pegados, ajustá \"Fusión de cúspides\" y volvé a sugerir, o corregí a mano. Después tocá \"Segmentar\".");
+            }
+            catch (Exception ex) { ErrorLog.Add(ex, "Sugerir semillas"); Say("No se pudieron sugerir las semillas: " + ex.Message); }
+            finally { busy = false; Mouse.OverrideCursor = null; UpdateButtons(); }
+        }
+
+        NVec Right() { return NVec.Normalize(NVec.Cross(Anterior(), Upper() ? -Occlusal() : Occlusal())); }
 
         void RemoveLastSeed()
         {
@@ -553,11 +591,22 @@ namespace ImplantPlan
         {
             var segmented = teeth.Where(t => metrics.ContainsKey(t.Label) && metrics[t.Label].Vertices > 3).ToList();
             if (segmented.Count < 2) { Say("Segmentá primero los dientes."); return; }
-            var centers = segmented.Select(t => new KeyValuePair<int, NVec>(t.Label, metrics[t.Label].Center)).ToList();
-            var fdi = ToothSegmentation.SuggestFdi(centers, Frame(), Upper());
-            foreach (var t in segmented) t.Fdi = fdi[t.Label];
+            var list = segmented.Select(t => new ToothSegmentation.FdiTooth { Label = t.Label, Center = metrics[t.Label].Center, Width = metrics[t.Label].MdWidth }).ToList();
+            List<string> notes;
+            var fdi = ToothSegmentation.SuggestFdi(list, Frame(), Upper(), rightCountSetting, out notes);
+            foreach (var t in segmented) { int f; t.Fdi = fdi.TryGetValue(t.Label, out f) ? f : 0; }
             RefreshList();
-            Say("Numeración sugerida para " + segmented.Count + " dientes (de la derecha a la izquierda del paciente). Revisala: supone que no falta ninguno.");
+            Say("Numeración sugerida para " + segmented.Count + " dientes (de la derecha a la izquierda del paciente). " + string.Join(" ", notes) + " Revisala.");
+        }
+
+        void SetMidline()
+        {
+            var fields = new List<FormField> { new FormField { Label = "Cantidad de dientes en el lado DERECHO del paciente (0 = automático: la mitad)", Text = rightCountSetting.ToString(CultureInfo.InvariantCulture),
+                Hint = "Es la forma de indicar dónde está la línea media. Después tocá \"Numerar automático\"." } };
+            string[] v;
+            if (FormDialog.Ask(this, "Línea media", "Dónde se parte la arcada entre derecha e izquierda.", fields, out v, "Guardar") != 1) return;
+            rightCountSetting = (int)Math.Max(0, FormDialog.Num(v[0], 0));
+            Say(rightCountSetting == 0 ? "Línea media automática." : "Línea media: " + rightCountSetting + " diente(s) a la derecha del paciente.");
         }
 
         async void ExportTeeth()

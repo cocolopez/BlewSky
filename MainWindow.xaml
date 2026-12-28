@@ -73,6 +73,8 @@
                         <MenuItem Header="Editar malla (reparar, recortar, reducir, vaciar)..." Click="EditMesh_Click"/>
                         <MenuItem Header="Diseñar férula oclusal / placa..." Click="Splint_Click"/>
                         <MenuItem Header="Segmentar dientes del escaneo..." Click="Segment_Click"/>
+                        <MenuItem Header="Ortodoncia: análisis de las dos arcadas..." Click="Ortho_Click"/>
+                        <MenuItem Header="Cementado indirecto (IBT)..." Click="Ibt_Click"/>
                         <MenuItem Header="Importar biblioteca desde una carpeta (implantes, manguitos, kits)..." Click="ImportLibrary_Click"/>
                 <MenuItem Header="Importar modelo de implante (STL del fabricante)..." Click="ImportModel_Click"/>
                 <MenuItem Header="Pedir modelos a un fabricante (texto)..." Click="RequestModels_Click"/>

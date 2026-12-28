@@ -85,3 +85,26 @@ La ventana está en `SplintWindow.cs` y se conecta en `MainWindow.Splint.cs`.
 | `ToTriangleLabels`, `ToVertexLabels`, `EncodeLabels`, `DecodeLabels`, `ToothMesh` | Guardado en el proyecto (por triángulo, comprimido) y exportación de cada diente (con base cerrada opcional). |
 | `BsSegmentation` | Formato dentro del `.bsproj` (campo nuevo `Segmentations`; los proyectos viejos abren igual). |
 La ventana está en `SegmentationWindow.cs` y se conecta en `MainWindow.Segmentation.cs`.
+
+## Mejoras de la etapa 4 y etapa 5a (Core/ToothSegmentation2.cs, Core/OrthoAnalysis.cs)
+| Función | Qué hace |
+|---|---|
+| `SuggestSeeds(grafo, curvatura, oclusal, SeedParams, SegParams)` | Semillas automáticas: máximos locales de altura + crecimiento de regiones + fusión por profundidad del valle (`MergeDepth`). Es una sugerencia. |
+| `CleanLabels(grafo, etiquetas, ...)` | Quita partes sueltas e islas chicas y alisa los bordes por voto de vecinos. |
+| `SuggestFdi(dientes, marco, superior, dientesDerecha, out notas)` | Numeración FDI con detección de ausencias por huecos y línea media elegible. |
+| `ToothMetrics.Tip` y ancho MD por franja | Punta de la corona; el ancho mesiodistal se mide donde están los contactos. |
+| `OrthoAnalyzer.FromSegmentation` / `Analyze` | Dientes medidos → Bolton, espacio sobre la forma de arcada (ajuste de cuarto grado), resalte, sobremordida, líneas medias, anchos transversales y avisos. `OrthoResult.ToText()` arma el informe. |
+La ventana está en `OrthoWindow.cs` y se conecta en `MainWindow.Ortho.cs`; el caso se guarda en el `.bsproj` (mallas con rol `ortho` y sus segmentaciones).
+
+## Etapa 5b a 5d (Core/ToothMotion.cs, SetupEngine.cs, Attachments.cs, Staging.cs, StageModels.cs, StageBuilder.cs, OutputSettings.cs)
+| Clase | Qué hace |
+|---|---|
+| `ToothFrame`, `ToothMove`, `ToothMotion` | Ejes locales de un diente (mesial por cuadrante FDI) y movimiento de 6 componentes; `Matrix` lo lleva a una matriz rígida; `Mirrored` y `MirrorFdi` para la simetría. |
+| `SetupEngine` | Dientes sólidos y encía a partir de la segmentación; vecinos, `Overlaps` (penetración), IPR plano por contacto (`WithIpr`, `ValidateIpr`) y `SpaceBar`. `MeshOps.PenetrationDepth` mide cuánto se mete un sólido en otro. |
+| `AttachmentLibrary` | Formas (rectangular, biselado, optimizado, botón) y colocación sobre la superficie del diente con un rayo. |
+| `StagePlanner`, `StagePlan` | Etapas con límites por componente; estrategias lineal, por tipo, alternado y ola; posiciones intermedias; CSV y texto. |
+| `GumDeformer`, `Sweep`, `LabelMaker` | Encía que sigue a los dientes; cintas y tubos a lo largo de una trayectoria; texto en relieve con tipografía de puntos. |
+| `TrimLine`, `StageBuilder` | Línea de recorte con escotes y modelo de una etapa (unión por vóxeles con campo suavizado, base plana, etiqueta, surco y hueco). |
+| `Retainers` | Cáscara removible (reutiliza el generador de férulas) y alambre fijo con parches. |
+Ventanas: `SetupWindow*.cs` (tres archivos parciales), conectadas desde `OrthoWindow.cs`. El setup se guarda en el `.bsproj` (campo `Setup`).
+

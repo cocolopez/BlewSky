@@ -113,6 +113,9 @@ Doble clic sobre un corte (con la herramienta Navegar) o sobre el 3D, o la tecla
 
 La clasificación usa los nombres de archivo y carpeta (pano, ceph/lateral, guía, corona, escaneo…).
 
+## Ortodoncia (etapa 5)
+Con los escaneos de las dos arcadas en oclusión: segmentación y numeración FDI, análisis (Bolton, espacio, resalte, sobremordida, líneas medias), **setup** (mover cada diente en sus ejes locales, simetría, colisiones, barra de espacio), **IPR**, **attachments** y cortes para elásticos, **plan de etapas** con velocidades máximas y animación, y **salida**: modelos STL por etapa (base plana, etiqueta, hueco, línea de recorte) y retenedores. Ver `docs/ORTODONCIA.md`.
+
 ## Segmentación de dientes
 En un escaneo intraoral: semillas + curvatura (sin IA) para separar coronas y encía, pincel, dividir / fusionar, margen gingival dibujado, medidas por diente (mesiodistal, vestibulolingual, altura), numeración FDI sugerida, hueso del CBCT como referencia, exportación de cada diente a STL y guardado en el proyecto. Base para ortodoncia e IBT. Ver `docs/SEGMENTACION.md`.
 
@@ -126,7 +129,7 @@ Avisos de planificación en tiempo real (implante–implante, nervio, pared óse
 Ventana para reparar escaneos y modificar cualquier malla STL: rellenar agujeros, quitar islas, suavizar, recortar con plano o con una curva dibujada, cerrar la base, quitar brackets y attachments, reducir triángulos, vaciar (con drenajes y relleno interno panal / triángulos / retícula), unir mallas (simple o booleana por vóxeles) y exportar STL, con deshacer / rehacer y control de si la malla es hermética. Se abre desde *Herramientas → Editar malla...*. Ver `docs/EDICION-MALLAS.md`.
 
 ## Módulos (selector en la barra superior)
-Debajo del menú hay una fila con los módulos: **Implantes, Ortodoncia, IBT, Férulas, Prótesis removible, Coronas y Herramientas** (también en el menú *Módulo*). Cada módulo muestra sus propias pestañas, barras y menús. Hoy están activos **Implantes**, **Férulas** y **Herramientas** (edición de mallas); los demás muestran una pantalla de "Próximamente" con lo que van a incluir. La lista de módulos está en `Core/Modules.cs`.
+Debajo del menú hay una fila con los módulos: **Implantes, Ortodoncia, IBT, Férulas, Prótesis removible, Coronas y Herramientas** (también en el menú *Módulo*). Cada módulo muestra sus propias pestañas, barras y menús. Hoy están activos **Implantes**, **Ortodoncia**, **Férulas** y **Herramientas** (edición de mallas); los demás muestran una pantalla de "Próximamente" con lo que van a incluir. La lista de módulos está en `Core/Modules.cs`.
 
 ## Proyecto completo (.bsproj)
 **Archivo → Guardar proyecto completo (.bsproj)** guarda en un solo archivo el módulo activo, la referencia al DICOM (la carpeta y el tamaño de vóxel; el DICOM **no** se copia), el plan (el mismo contenido que un `.iplan`: implantes, nervio, arco, paciente, ventanas, curva, transformación del escaneo) y las mallas (escaneo original, guía y modelos del proyecto, en STL binario). Es un zip: se puede abrir con cualquier programa de zip (`plan.json` + carpeta `meshes/`). **Archivo → Abrir proyecto (.bsproj)** lo restaura; si la carpeta del DICOM cambió de lugar, pregunta dónde está. El hueso 3D no se guarda: se vuelve a generar del CBCT. Los `.bsproj` que estén dentro de una carpeta de proyecto aparecen en la pestaña *Proyecto*.

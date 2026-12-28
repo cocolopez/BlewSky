@@ -13,6 +13,8 @@ namespace ImplantPlan
         public bool Available;
         public string Summary;
         public string[] Planned;
+        /// <summary>Lo que el módulo todavía NO tiene (se muestra aparte, como "todavía no disponible").</summary>
+        public string[] Coming;
     }
 
     public static class Modules
@@ -29,9 +31,10 @@ namespace ImplantPlan
         {
             new ModuleInfo { Id = Implantes, Name = "Implantes", Available = true,
                 Summary = "Planificación de implantes, nervio, ventanas y guía quirúrgica sobre CBCT." },
-            new ModuleInfo { Id = Ortodoncia, Name = "Ortodoncia",
-                Summary = "Setup de ortodoncia y alineadores sobre escaneos intraorales.",
-                Planned = new[] { "Análisis: Bolton, espacio disponible y requerido, overjet y overbite", "Setup con movimiento de cada diente y desgaste interproximal (IPR)", "Attachments y etapas con velocidad máxima por alineador", "Modelos STL por etapa y retenedores" } },
+            new ModuleInfo { Id = Ortodoncia, Name = "Ortodoncia", Available = true,
+                Summary = "Análisis, setup (mover los dientes), IPR, attachments, etapas y modelos por etapa a partir de los escaneos de las dos arcadas.",
+                Planned = new[] { "Segmentación y numeración FDI; Bolton, análisis de espacio, resalte, sobremordida y líneas medias", "Setup: mover cada diente en sus ejes locales (mesial, vestibular, intrusión, tip, torque, rotación) con simetría y selección múltiple", "Colisiones entre dientes, barra de espacio e IPR por contacto con máximos", "Attachments (rectangular, biselado, optimizado), botones y cortes para elásticos", "Plan de etapas con velocidad máxima y estrategias (lineal, por tipo, alternado, ola), posiciones intermedias y animación", "Modelos STL por etapa (base plana, etiqueta, hueco, línea de recorte) y retenedores removible y fijo", "Fotos y radiografías del proyecto, y el hueso del CBCT como referencia" },
+                Coming = new[] { "Arrastrar los dientes con el mouse (hoy se mueven con campos numéricos y botones)", "Centro de resistencia en la raíz (hoy los giros son alrededor de la corona)", "Alineadores termoformados diseñados directamente (hoy se exportan los modelos para termoformar)" } },
             new ModuleInfo { Id = Ibt, Name = "IBT",
                 Summary = "Cementado indirecto de brackets con cubeta de transferencia.",
                 Planned = new[] { "Biblioteca de brackets propia (STL + prescripción)", "Colocación sobre cada diente con altura, angulación y rotación", "Cubeta de transferencia lista para imprimir" } },

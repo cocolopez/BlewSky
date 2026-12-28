@@ -11,6 +11,30 @@ namespace ImplantPlan
     /// <summary>Figuras básicas cerradas (con normales hacia afuera).</summary>
     public static class MeshPrims
     {
+        /// <summary>Esfera cerrada con normales hacia afuera (nu meridianos × nv paralelos).</summary>
+        public static TriMesh Sphere(Vector3 c, float r, int nu = 32, int nv = 16)
+        {
+            var m = new TriMesh();
+            m.V.Add(c + new Vector3(0, 0, r));
+            for (int j = 1; j < nv; j++)
+                for (int i = 0; i < nu; i++)
+                {
+                    double th = Math.PI * j / nv, ph = 2 * Math.PI * i / nu;
+                    m.V.Add(c + new Vector3((float)(r * Math.Sin(th) * Math.Cos(ph)), (float)(r * Math.Sin(th) * Math.Sin(ph)), (float)(r * Math.Cos(th))));
+                }
+            m.V.Add(c - new Vector3(0, 0, r)); int south = m.V.Count - 1;
+            Func<int, int, int> idx = (j, i) => 1 + (j - 1) * nu + (i % nu);
+            for (int i = 0; i < nu; i++) m.T.AddRange(new[] { 0, idx(1, i), idx(1, i + 1) });
+            for (int j = 1; j < nv - 1; j++)
+                for (int i = 0; i < nu; i++)
+                {
+                    int a = idx(j, i), b = idx(j, i + 1), cc = idx(j + 1, i + 1), d = idx(j + 1, i);
+                    m.T.AddRange(new[] { a, d, cc, a, cc, b });
+                }
+            for (int i = 0; i < nu; i++) m.T.AddRange(new[] { south, idx(nv - 1, i + 1), idx(nv - 1, i) });
+            return m;
+        }
+
         public static TriMesh Cylinder(Vector3 a, Vector3 b, float r, int seg = 40)
         {
             var d = b - a;
@@ -50,7 +74,7 @@ namespace ImplantPlan
         /// Une varias mallas cerradas ('add') y resta otras ('sub') en un solo paso por vóxeles.
         /// Pierde detalle más fino que el vóxel; las mallas deben ser cerradas.
         /// </summary>
-        public static TriMesh BooleanMany(IList<TriMesh> add, IList<TriMesh> sub, double voxelMm = 0.2, long maxVoxels = 30000000)
+        public static TriMesh BooleanMany(IList<TriMesh> add, IList<TriMesh> sub, double voxelMm = 0.2, long maxVoxels = 30000000, int blurPasses = 0)
         {
             var parts = add.Where(m => m != null && m.V.Count > 0).ToList();
             if (parts.Count == 0) return new TriMesh();
@@ -71,7 +95,32 @@ namespace ImplantPlan
                     var sd = SignedDistance(m, g);
                     var ff = f; Parallel.For(0, ff.Length, i => { if (sd[i] < ff[i]) ff[i] = sd[i]; });
                 }
+            if (blurPasses > 0) BlurField(f, g.NX, g.NY, g.NZ, blurPasses);
             return Extract(f, g);
+        }
+
+        /// <summary>Suaviza el campo con un filtro [1 2 1]/4 por eje: elimina las configuraciones ambiguas de un solo vóxel (aristas no-manifold) a cambio de redondear detalles menores que el vóxel.</summary>
+        static void BlurField(float[] f, int nx, int ny, int nz, int passes)
+        {
+            var t = new float[f.Length];
+            for (int ps = 0; ps < passes; ps++)
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    long stride = axis == 0 ? 1 : (axis == 1 ? nx : (long)nx * ny);
+                    int n = axis == 0 ? nx : (axis == 1 ? ny : nz);
+                    Parallel.For(0, nz, k =>
+                    {
+                        for (int j = 0; j < ny; j++)
+                            for (int i = 0; i < nx; i++)
+                            {
+                                long p = i + (long)nx * (j + (long)ny * k);
+                                int c = axis == 0 ? i : (axis == 1 ? j : k);
+                                float a = c > 0 ? f[p - stride] : f[p], b = f[p], d = c < n - 1 ? f[p + stride] : f[p];
+                                t[p] = 0.25f * a + 0.5f * b + 0.25f * d;
+                            }
+                    });
+                    Array.Copy(t, f, f.Length);
+                }
         }
     }
 
