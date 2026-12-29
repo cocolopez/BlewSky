@@ -36,7 +36,7 @@ Programa de planificación dental 3D para Windows: C# / WPF / .NET 8, compilaci�
 
 **Etapas del plan sin empezar:**
 - **6** (`docs/IBT.md`): hecha en primera versión; falta probar en Windows.
-- **7** (`docs/PROTESIS.md`): primera versión; faltan antagonista, guardado en .bsproj y probar en Windows.
+- **7** (`docs/PROTESIS.md`): completa en lo planificado; falta probar en Windows.
 - **7** Prótesis removible.
 - **8** Coronas, puentes y CAD.
 - **9** Segmentación craneofacial, vía aérea y cefalometría.
@@ -50,3 +50,8 @@ Programa de planificación dental 3D para Windows: C# / WPF / .NET 8, compilaci�
 
 ## Cómo seguir en otro chat
 Subí el `bs.zip` actual y `Plan_etapas_Blewsky.txt` (y este archivo viene dentro del zip). Pedí la etapa siguiente (6) o, si el build falla, pegá el log de GitHub Actions primero.
+
+## Pendientes de etapas anteriores (no pasar de etapa sin anotarlos)
+- Etapas 5, 6 y 7: probar en Windows (gizmo, centro de resistencia, eje de retiro, guardado de prótesis).
+- Etapa 6: prueba de impresión de la cubeta.
+- Etapa 7: articulador real y anatomía de biblioteca comercial (fuera de alcance según el plan).

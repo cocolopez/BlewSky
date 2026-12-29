@@ -8,4 +8,6 @@ Menú **Herramientas → Prótesis removible...**. Los puntos se marcan con **Sh
 
 Biblioteca: una carpeta con un STL por pieza (`11.stl`...), X mesial, Y vestibular, Z oclusal, origen en el cuello.
 
-Límites: 14 dientes genéricos sin anatomía oclusal; línea media en la mitad de la curva marcada; el festoneado y la cera son simples; no hay balance oclusal ni antagonista; no se guarda en el `.bsproj`; sin compilar ni probar en Windows.
+Se guarda dentro del `.bsproj` (con sus mallas) y también aparte en `.protesis.json`.
+
+Límites: anatomía oclusal genérica y simple; el ajuste al antagonista es vertical; el balance usa traslaciones, no un articulador; línea media en la mitad de la curva; ventana sin probar en Windows.

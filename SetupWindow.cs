@@ -232,6 +232,7 @@ namespace ImplantPlan
             var sel = Selected();
             foreach (var kv in vis)
             {
+                kv.Value.Tooth.Frame.PivotDepth = (float)Data.RootDepth;
                 var M = ToM3(ToothMotion.Matrix(kv.Value.Tooth.Frame, PoseOf(kv.Key)));
                 bool ov = overlapKeys.Any(k => { var p = k.Split('-'); return p[0] == kv.Key.ToString() || p[1] == kv.Key.ToString(); });
                 var mat = new DiffuseMaterial(new SolidColorBrush(ToothColor(kv.Value.Upper, sel.Contains(kv.Key), ov)));
@@ -240,20 +241,6 @@ namespace ImplantPlan
                 foreach (var a in kv.Value.Atts) a.Transform = new MatrixTransform3D(M);
             }
             DrawAxes();
-        }
-
-        void DrawAxes()
-        {
-            axesVisual.Children.Clear();
-            var first = Selected().FirstOrDefault(f => vis.ContainsKey(f));
-            if (first == 0 || !vis.ContainsKey(first)) return;
-            var t = vis[first].Tooth; var fr = ToothMotion.Moved(t.Frame, PoseOf(first));
-            Action<NVec, Color> line = (d, c) =>
-            {
-                var a = fr.Center; var b = fr.Center + d * 7f;
-                axesVisual.Children.Add(new LinesVisual3D { Points = new Point3DCollection { new Point3D(a.X, a.Y, a.Z), new Point3D(b.X, b.Y, b.Z) }, Color = c, Thickness = 4 });
-            };
-            line(fr.Mesial, Colors.Red); line(fr.Vestibular, Colors.LimeGreen); line(fr.Long, Colors.DodgerBlue);
         }
 
         async void RefreshGum()

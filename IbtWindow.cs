@@ -24,7 +24,8 @@ namespace ImplantPlan
         readonly ComboBox arch = new ComboBox();
         readonly CheckBox lingual = new CheckBox { Content = "Lingual", Foreground = Brushes.White };
         readonly TextBox height = new TextBox { Text = "0" }, mesial = new TextBox { Text = "0" }, angle = new TextBox { Text = "0" }, rotation = new TextBox { Text = "0" },
-            gap = new TextBox { Text = "0.1" }, thick = new TextBox { Text = "1.5" }, relief = new TextBox { Text = "1" }, cuts = new TextBox();
+            gap = new TextBox { Text = "0.1" }, thick = new TextBox { Text = "1.5" }, relief = new TextBox { Text = "1" }, cuts = new TextBox(),
+            tiltAp = new TextBox { Text = "0" }, tiltLat = new TextBox { Text = "0" };
         readonly TextBlock msg = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.White };
         List<BracketType> library = new List<BracketType>();
         string libraryDir = "";
@@ -55,6 +56,7 @@ namespace ImplantPlan
             AddButton(side, "Vista vestibular", () => Look(false));
             Field(side, "Holgura, mm", gap); Field(side, "Espesor, mm", thick); Field(side, "Alivio en encía (desde el margen), mm", relief);
             Field(side, "Dividir después de (FDI, ej. 13,23)", cuts);
+            Field(side, "Inclinar eje de retiro hacia adelante, °", tiltAp); Field(side, "Inclinar eje de retiro al costado, °", tiltLat);
             AddButton(side, "Generar cubeta", MakeTray);
             AddButton(side, "Exportar STL...", Export);
             side.Children.Add(msg);
@@ -190,7 +192,11 @@ namespace ImplantPlan
             var teeth = engine.Teeth.Where(t => Data.Any(p => p.Fdi == t.Fdi)).ToList();
             var cut = cuts.Text.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(s => { int n; return int.TryParse(s, out n) ? n : 0; }).ToList();
             double g = Num(gap), th = Math.Max(0.6, Num(thick)), rel = Num(relief);
-            var axis = engine.Occlusal;   // eje de retiro: perpendicular al plano oclusal
+            // eje de retiro: la perpendicular al plano oclusal, inclinada a mano
+            var front = NVec.Normalize(engine.Frame.Anterior);
+            var sideways = NVec.Normalize(NVec.Cross(engine.Occlusal, front));
+            Func<TextBox, float> slope = b => (float)Math.Tan(Math.Max(-45, Math.Min(45, Num(b))) * Math.PI / 180);
+            var axis = NVec.Normalize(NVec.Normalize(engine.Occlusal) + front * slope(tiltAp) + sideways * slope(tiltLat));
             busy = true; msg.Text = "Generando la cubeta, puede tardar...";
             try { tray = await Task.Run(() => Ibt.Tray(teeth, br, g, th, rel, cut, axis)); Draw(); msg.Text = "Cubeta lista."; }
             catch (Exception ex) { ErrorLog.Add(ex, "IBT: cubeta"); msg.Text = ex.Message; }

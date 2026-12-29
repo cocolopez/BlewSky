@@ -111,6 +111,7 @@ namespace ImplantPlan
     {
         public Dictionary<int, ToothMove> Moves { get; set; } = new Dictionary<int, ToothMove>();
         public Dictionary<string, double> Ipr { get; set; } = new Dictionary<string, double>();
+        public double RootDepth { get; set; }
         public double MaxIprPerContact { get; set; } = 0.5;
         /// <summary>Desde qué etapa los modelos llevan el desgaste interproximal.</summary>
         public int IprStage { get; set; } = 1;

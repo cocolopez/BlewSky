@@ -21,7 +21,8 @@ namespace ImplantPlan
         readonly ModelVisual3D scene = new ModelVisual3D();
         readonly List<NVec> plane = new List<NVec>(), arch = new List<NVec>(), border = new List<NVec>();
         List<NVec> picking;
-        TriMesh ridge, rim, old, basePart, teethPart;
+        TriMesh ridge, rim, old, antagonist, basePart, teethPart;
+        string ridgePath = "", rimPath = "", oldPath = "", antagonistPath = "", libraryDir = "";
         List<DentureTooth> teeth = new List<DentureTooth>();
         readonly ListBox list = new ListBox { Height = 140 };
         readonly CheckBox upper = new CheckBox { Content = "Arcada superior", IsChecked = true, Foreground = Brushes.White },
@@ -38,9 +39,10 @@ namespace ImplantPlan
             Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x1A, 0x2B));
             var side = new StackPanel { Width = 290, Margin = new Thickness(8) };
             side.Children.Add(upper);
-            Add(side, "Abrir reborde...", () => { var m = Open(); if (m != null) { ridge = m; plane.Clear(); arch.Clear(); border.Clear(); Reset(); Draw(); view.ZoomExtents(); } });
-            Add(side, "Abrir rodete / mordida (opcional)...", () => { rim = Open() ?? rim; Draw(); });
-            Add(side, "Abrir prótesis vieja (opcional)...", () => { old = Open() ?? old; Draw(); });
+            Add(side, "Abrir reborde...", () => { string f; var m = Open(out f); if (m != null) { ridge = m; ridgePath = f; plane.Clear(); arch.Clear(); border.Clear(); Reset(); Draw(); view.ZoomExtents(); } });
+            Add(side, "Abrir rodete / mordida (opcional)...", () => { string f; var m = Open(out f); if (m != null) { rim = m; rimPath = f; } Draw(); });
+            Add(side, "Abrir prótesis vieja (opcional)...", () => { string f; var m = Open(out f); if (m != null) { old = m; oldPath = f; } Draw(); });
+            Add(side, "Abrir antagonista (opcional)...", () => { string f; var m = Open(out f); if (m != null) { antagonist = m; antagonistPath = f; } Draw(); });
             Add(side, "1. Marcar plano oclusal (3 puntos)", () => Pick(plane, "Marcá 3 puntos con Shift + clic."));
             Field(side, "Elevar el plano, mm (0 si marcaste sobre el rodete)", planeHeight);
             Add(side, "2. Marcar curva de arco", () => Pick(arch, "Shift + clic sobre la cresta, de la derecha a la izquierda del paciente."));
@@ -48,6 +50,19 @@ namespace ImplantPlan
             Field(side, "Tamaño de los dientes (escala)", size); Field(side, "Curva de Spee, mm", spee); Field(side, "Curva de Wilson, °", wilson);
             Add(side, "Enfilar automáticamente", Arrange);
             Add(side, "Biblioteca de dientes (carpeta con 11.stl...)", Library);
+            Add(side, "Ajustar al antagonista", () =>
+            {
+                if (antagonist == null || teeth.Count == 0) { msg.Text = "Abrí el antagonista y enfilá los dientes."; return; }
+                int n = Denture.Occlude(teeth, antagonist); Reset(); Draw();
+                msg.Text = n + " de " + teeth.Count + " dientes llevados a contacto (el resto quedó a más de 4 mm).";
+            });
+            var condyle = new TextBox { Text = "30" }; var travel = new TextBox { Text = "3" };
+            Field(side, "Guía condílea, °", condyle); Field(side, "Recorrido de la excursión, mm", travel);
+            Add(side, "Balancear (protrusiva y lateralidades)", () =>
+            {
+                if (antagonist == null || teeth.Count == 0) { msg.Text = "Abrí el antagonista y enfilá los dientes."; return; }
+                msg.Text = Denture.Balance(teeth, antagonist, Up(), upper.IsChecked == true, Num(condyle), Num(travel)); Reset(); Draw();
+            });
             side.Children.Add(list);
             list.SelectionChanged += (s, e) =>
             {
@@ -64,6 +79,8 @@ namespace ImplantPlan
             side.Children.Add(mono); side.Children.Add(useOld);
             Add(side, "Generar la prótesis", Generate);
             Add(side, "Exportar STL...", Export);
+            Add(side, "Guardar trabajo...", SaveWork);
+            Add(side, "Abrir trabajo...", LoadWork);
             side.Children.Add(msg);
             var root = new DockPanel();
             var scroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -87,10 +104,117 @@ namespace ImplantPlan
         DentureTooth Current() { return list.SelectedItem is int ? teeth.FirstOrDefault(t => t.Fdi == (int)list.SelectedItem) : null; }
         void Reset() { basePart = null; teethPart = null; }
 
-        TriMesh Open()
+        TriMesh Open(out string path)
         {
+            path = "";
             var d = new Microsoft.Win32.OpenFileDialog { Filter = "Mallas (*.stl;*.ply;*.obj)|*.stl;*.ply;*.obj" };
-            return d.ShowDialog(this) == true ? ScanReader.Read(d.FileName) : null;
+            if (d.ShowDialog(this) != true) return null;
+            path = d.FileName;
+            return ScanReader.Read(path);
+        }
+
+        Dictionary<int, TriMesh> ReadLibrary()
+        {
+            var r = new Dictionary<int, TriMesh>();
+            if (!Directory.Exists(libraryDir)) return r;
+            for (int fdi = 11; fdi <= 47; fdi++)
+            {
+                var f = Path.Combine(libraryDir, fdi + ".stl");
+                if (File.Exists(f)) r[fdi] = ScanReader.Read(f);
+            }
+            return r;
+        }
+
+        sealed class Work
+        {
+            public Dictionary<string, string> Meshes { get; set; }
+            public List<float[]> Plane { get; set; } public List<float[]> Arch { get; set; } public List<float[]> Border { get; set; }
+            public Dictionary<int, float[]> Adjust { get; set; }
+            public string[] Values { get; set; } public bool[] Checks { get; set; }
+        }
+
+        TextBox[] Boxes() { return new[] { planeHeight, size, spee, wilson, thick }; }
+        CheckBox[] Boxes2() { return new[] { upper, mono, useOld }; }
+        static List<float[]> Pack(List<NVec> l) { return l.Select(p => new[] { p.X, p.Y, p.Z }).ToList(); }
+        static void Unpack(List<float[]> from, List<NVec> to) { to.Clear(); if (from != null) to.AddRange(from.Select(p => new NVec(p[0], p[1], p[2]))); }
+
+        static string Encode(TriMesh m)
+        {
+            var s = new MemoryStream();
+            using (var w = new BinaryWriter(s))
+            {
+                w.Write(m.V.Count); foreach (var v in m.V) { w.Write(v.X); w.Write(v.Y); w.Write(v.Z); }
+                w.Write(m.T.Count); foreach (int i in m.T) w.Write(i);
+            }
+            return Convert.ToBase64String(s.ToArray());
+        }
+
+        static TriMesh Decode(string text)
+        {
+            var m = new TriMesh();
+            using (var r = new BinaryReader(new MemoryStream(Convert.FromBase64String(text))))
+            {
+                for (int n = r.ReadInt32(); n > 0; n--) m.V.Add(new NVec(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
+                for (int n = r.ReadInt32(); n > 0; n--) m.T.Add(r.ReadInt32());
+            }
+            return m;
+        }
+
+        /// <summary>Estado completo del trabajo (con las mallas adentro). Null si no hay nada cargado.</summary>
+        public System.Text.Json.Nodes.JsonNode Capture()
+        {
+            if (ridge == null) return null;
+            var meshes = new Dictionary<string, string> { { "ridge", Encode(ridge) } };
+            if (rim != null) meshes["rim"] = Encode(rim);
+            if (old != null) meshes["old"] = Encode(old);
+            if (antagonist != null) meshes["antagonist"] = Encode(antagonist);
+            foreach (var t in teeth) meshes["tooth" + t.Fdi] = Encode(t.Model);
+            return System.Text.Json.JsonSerializer.SerializeToNode(new Work
+            {
+                Meshes = meshes, Plane = Pack(plane), Arch = Pack(arch), Border = Pack(border),
+                Adjust = teeth.ToDictionary(t => t.Fdi, t => new[] { t.Dx, t.Dy, t.Dz, t.Rot }),
+                Values = Boxes().Select(b => b.Text).ToArray(), Checks = Boxes2().Select(c => c.IsChecked == true).ToArray()
+            });
+        }
+
+        public void Restore(System.Text.Json.Nodes.JsonNode node)
+        {
+            var w = System.Text.Json.JsonSerializer.Deserialize<Work>(node);
+            Func<string, TriMesh> read = key => { string s; return w.Meshes.TryGetValue(key, out s) ? Decode(s) : null; };
+            ridge = read("ridge"); rim = read("rim"); old = read("old"); antagonist = read("antagonist");
+            Unpack(w.Plane, plane); Unpack(w.Arch, arch); Unpack(w.Border, border);
+            var values = Boxes(); for (int i = 0; i < values.Length; i++) values[i].Text = w.Values[i];
+            var checks = Boxes2(); for (int i = 0; i < checks.Length; i++) checks[i].IsChecked = w.Checks[i];
+            teeth = new List<DentureTooth>(); list.Items.Clear(); Reset(); picking = null;
+            if (ridge != null && w.Adjust.Count > 0)
+            {
+                Arrange();
+                foreach (var t in teeth)
+                {
+                    float[] v;
+                    if (w.Adjust.TryGetValue(t.Fdi, out v)) { t.Dx = v[0]; t.Dy = v[1]; t.Dz = v[2]; t.Rot = v[3]; }
+                    t.Model = read("tooth" + t.Fdi) ?? t.Model;
+                }
+            }
+            Draw(); view.ZoomExtents();
+        }
+
+        void SaveWork()
+        {
+            var node = Capture();
+            if (node == null) { msg.Text = "No hay nada para guardar."; return; }
+            var d = new Microsoft.Win32.SaveFileDialog { Filter = "Prótesis (*.protesis.json)|*.protesis.json" };
+            if (d.ShowDialog(this) != true) return;
+            File.WriteAllText(d.FileName, node.ToJsonString());
+            msg.Text = "Trabajo guardado.";
+        }
+
+        void LoadWork()
+        {
+            var d = new Microsoft.Win32.OpenFileDialog { Filter = "Prótesis (*.protesis.json)|*.protesis.json" };
+            if (d.ShowDialog(this) != true) return;
+            Restore(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(d.FileName)));
+            msg.Text = "Trabajo abierto.";
         }
 
         void Pick(List<NVec> target, string help) { target.Clear(); picking = target; msg.Text = help; Draw(); }
@@ -121,7 +245,7 @@ namespace ImplantPlan
         {
             var up = Up();
             if (arch.Count < 3) { msg.Text = "Marcá al menos 3 puntos de la curva de arco."; return; }
-            teeth = Denture.Setup(arch, plane[0] + up * (float)Num(planeHeight), up, upper.IsChecked == true, Math.Max(0.5, Num(size)), Num(spee), Num(wilson));
+            teeth = Denture.Setup(arch, plane[0] + up * (float)Num(planeHeight), up, upper.IsChecked == true, Math.Max(0.5, Num(size)), Num(spee), Num(wilson), ReadLibrary());
             list.Items.Clear();
             foreach (var t in teeth) list.Items.Add(t.Fdi);
             Reset(); Draw();
@@ -132,13 +256,10 @@ namespace ImplantPlan
         {
             var d = new Microsoft.Win32.OpenFileDialog { Filter = "STL (*.stl)|*.stl", Title = "Elegí cualquier diente de la carpeta" };
             if (d.ShowDialog(this) != true) return;
-            int n = 0;
-            foreach (var t in teeth)
-            {
-                var f = Path.Combine(Path.GetDirectoryName(d.FileName), t.Fdi + ".stl");
-                if (File.Exists(f)) { t.Model = ScanReader.Read(f); n++; }
-            }
-            Reset(); Draw(); msg.Text = n + " dientes reemplazados.";
+            libraryDir = Path.GetDirectoryName(d.FileName);
+            int n = ReadLibrary().Count;
+            if (teeth.Count > 0) Arrange();
+            msg.Text = n + " dientes en la biblioteca.";
         }
 
         async void Generate()
@@ -192,6 +313,7 @@ namespace ImplantPlan
                 if (ridge != null) group.Children.Add(Model(ridge, Color.FromRgb(200, 150, 140)));
                 foreach (var t in teeth) group.Children.Add(Model(t.Posed(), Color.FromRgb(240, 232, 215)));
                 if (rim != null) group.Children.Add(Model(rim, Color.FromArgb(90, 230, 180, 90)));
+                if (antagonist != null) group.Children.Add(Model(antagonist, Color.FromArgb(70, 200, 200, 200)));
                 if (old != null) group.Children.Add(Model(old, Color.FromArgb(90, 90, 170, 255)));
                 foreach (var p in plane.Concat(arch).Concat(border)) group.Children.Add(Model(Ibt.Box(p - new NVec(0.5f), p + new NVec(0.5f)), Colors.Yellow));
             }

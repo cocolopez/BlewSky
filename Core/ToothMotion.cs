@@ -9,8 +9,10 @@ namespace ImplantPlan
     public sealed class ToothFrame
     {
         public Vector3 Center, Mesial, Vestibular, Long;
+        /// <summary>Distancia (mm) del centro de la corona hacia la raíz donde está el centro de los giros.</summary>
+        public float PivotDepth;
 
-        public ToothFrame Clone() { return new ToothFrame { Center = Center, Mesial = Mesial, Vestibular = Vestibular, Long = Long }; }
+        public ToothFrame Clone() { return new ToothFrame { Center = Center, Mesial = Mesial, Vestibular = Vestibular, Long = Long, PivotDepth = PivotDepth }; }
 
         /// <summary>Marco a partir de las medidas del diente. El lado mesial se decide por el cuadrante FDI y la derecha del paciente.</summary>
         public static ToothFrame From(ToothMetrics m, int fdi, Vector3 rightOfPatient)
@@ -72,7 +74,8 @@ namespace ImplantPlan
                   * Matrix4x4.CreateFromAxisAngle(v, (float)mv.Tip * sTip * rad)
                   * Matrix4x4.CreateFromAxisAngle(l, (float)mv.Rotation * rad);
             var t = m * (float)mv.Mesial + v * (float)mv.Vestibular + l * (float)mv.Extrusion;
-            return Matrix4x4.CreateTranslation(-f.Center) * R * Matrix4x4.CreateTranslation(f.Center) * Matrix4x4.CreateTranslation(t);
+            var pivot = f.Center - l * f.PivotDepth;
+            return Matrix4x4.CreateTranslation(-pivot) * R * Matrix4x4.CreateTranslation(pivot) * Matrix4x4.CreateTranslation(t);
         }
 
         /// <summary>Marco del diente ya movido (para seguir moviéndolo en sus ejes nuevos).</summary>
@@ -80,7 +83,7 @@ namespace ImplantPlan
         {
             var M = Matrix(f, mv);
             Func<Vector3, Vector3> dir = d => Vector3.Normalize(Vector3.TransformNormal(d, M));
-            return new ToothFrame { Center = Vector3.Transform(f.Center, M), Mesial = dir(f.Mesial), Vestibular = dir(f.Vestibular), Long = dir(f.Long) };
+            return new ToothFrame { Center = Vector3.Transform(f.Center, M), Mesial = dir(f.Mesial), Vestibular = dir(f.Vestibular), Long = dir(f.Long), PivotDepth = f.PivotDepth };
         }
 
         /// <summary>Número FDI del diente simétrico (11 ↔ 21, 12 ↔ 22, ... 31 ↔ 41), o 0 si no hay.</summary>

@@ -64,6 +64,16 @@ namespace ImplantPlan
                 sp.Children.Add(Row(box, Btn("−", () => SetComp(idx, -CompStep[idx], true), false), Btn("+", () => SetComp(idx, CompStep[idx], true), false)));
             }
             sp.Children.Add(Row(Btn("Poner a cero", ZeroSelected), Btn("Copiar al simétrico", CopyToMirror)));
+            sp.Children.Add(Lbl("Centro de resistencia: mm bajo el centro de la corona (0 = girar sobre la corona; Enter para aplicar)"));
+            var depth = Box(Data.RootDepth.ToString(CultureInfo.InvariantCulture), 70);
+            depth.KeyDown += (s, e) =>
+            {
+                double v;
+                if (e.Key != Key.Enter || !double.TryParse(depth.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return;
+                PushUndo("Centro de resistencia"); Data.RootDepth = Math.Max(0, Math.Min(20, v));
+                InvalidatePlan(); RefreshAll(false); MarkChanged();
+            };
+            sp.Children.Add(depth);
             sp.Children.Add(Lbl("Sin raíces en el escaneo: los giros se hacen sobre la corona, así que un tip o un torque grande también desplaza la raíz. Controlá siempre el efecto clínico."));
             return sp;
         }

@@ -60,6 +60,8 @@ namespace ImplantPlan
         public List<BsSegmentation> Segmentations { get; set; } = new List<BsSegmentation>();
         /// <summary>Setup de ortodoncia (movimientos, IPR, attachments, etapas, salida). Los proyectos anteriores no lo traen.</summary>
         public JsonNode Setup { get; set; }
+        /// <summary>Trabajo de prótesis removible, con sus mallas. Los proyectos anteriores no lo traen.</summary>
+        public JsonNode Denture { get; set; }
         public string Notes { get; set; } = "";
     }
 

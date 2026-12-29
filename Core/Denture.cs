@@ -51,7 +51,27 @@ namespace ImplantPlan
                     int a = k * S + i, b = k * S + (i + 1) % S;
                     m.T.AddRange(new[] { a, b, b + S, a, b + S, a + S });
                 }
-            for (int i = 1; i < S - 1; i++) m.T.AddRange(new[] { 0, i + 1, i, 3 * S, 3 * S + i, 3 * S + i + 1 });
+            for (int i = 1; i < S - 1; i++) m.T.AddRange(new[] { 0, i + 1, i });
+            // cara oclusal: cúspides y fosa en premolares y molares, punta en el canino
+            var cusps = n >= 6 ? new[] { new Vector2(.5f, .5f), new Vector2(-.5f, .5f), new Vector2(.5f, -.5f), new Vector2(-.5f, -.5f) } : new[] { new Vector2(0, .55f), new Vector2(0, -.55f) };
+            Func<float, float, float> top = (x, y) =>
+            {
+                if (n < 3) return h;
+                if (n == 3) return h + 1.2f * Math.Max(0, 1 - Math.Abs(x) * 1.4f) - 0.4f;
+                return h - 1.3f + 1.6f * cusps.Max(c => (float)Math.Exp(-((x - c.X) * (x - c.X) + (y - c.Y) * (y - c.Y)) / 0.12f));
+            };
+            float rx = w * sx[3], ry = depth * sy[3];
+            for (int i = 0; i < S; i++) { var p = m.V[3 * S + i]; m.V[3 * S + i] = new Vector3(p.X, p.Y, top(p.X / rx, p.Y / ry)); }
+            int ring = 3 * S;
+            foreach (float f in new[] { 0.7f, 0.4f })
+            {
+                int next = m.V.Count;
+                for (int i = 0; i < S; i++) { var p = m.V[3 * S + i]; m.V.Add(new Vector3(p.X * f, p.Y * f, top(p.X * f / rx, p.Y * f / ry))); }
+                for (int i = 0; i < S; i++) { int j = (i + 1) % S; m.T.AddRange(new[] { ring + i, ring + j, next + j, ring + i, next + j, next + i }); }
+                ring = next;
+            }
+            int mid = m.V.Count; m.V.Add(new Vector3(0, 0, top(0, 0)));
+            for (int i = 0; i < S; i++) m.T.AddRange(new[] { ring + i, ring + (i + 1) % S, mid });
             return m;
         }
 
@@ -75,7 +95,7 @@ namespace ImplantPlan
         /// Enfilado de 14 dientes sobre la curva (puntos de derecha a izquierda del paciente). La línea media es la mitad de la curva.
         /// up apunta del reborde hacia la cara oclusal; spee en mm (en el molar), wilson en grados.
         /// </summary>
-        public static List<DentureTooth> Setup(IList<Vector3> arch, Vector3 planePoint, Vector3 up, bool upper, double scale, double spee, double wilson)
+        public static List<DentureTooth> Setup(IList<Vector3> arch, Vector3 planePoint, Vector3 up, bool upper, double scale, double spee, double wilson, IDictionary<int, TriMesh> library = null)
         {
             up = Vector3.Normalize(up);
             var line = Spline(arch.Select(p => p - up * Vector3.Dot(p - planePoint, up)).ToList());
@@ -83,7 +103,14 @@ namespace ImplantPlan
             for (int i = 1; i < line.Count; i++) len[i] = len[i - 1] + Vector3.Distance(line[i - 1], line[i]);
             float mid = len[line.Count - 1] / 2;
             var center = line.Aggregate(Vector3.Zero, (s, p) => s + p) / line.Count;
-            var widths = upper ? Upper : Lower;
+            var widths = (double[])(upper ? Upper : Lower).Clone();
+            // con biblioteca, el ancho de cada pieza sale de su STL (eje X)
+            if (library != null)
+                for (int n = 1; n <= 7; n++)
+                {
+                    TriMesh lm;
+                    if (library.TryGetValue((upper ? 10 : 40) + n, out lm)) widths[n - 1] = lm.V.Max(v => v.X) - lm.V.Min(v => v.X);
+                }
             float half = (float)(widths.Sum() * scale);
             var result = new List<DentureTooth>();
             for (int side = 0; side < 2; side++)
@@ -105,9 +132,11 @@ namespace ImplantPlan
                     if (n >= 4) z = Vector3.Normalize(up + y * (float)((upper ? 1 : -1) * Math.Tan(wilson * Math.PI / 180)));
                     y = Vector3.Normalize(y - z * Vector3.Dot(y, z));
                     float curve = (float)(spee * Math.Pow(s / half, 2)) * (upper ? -1 : 1);
-                    var model = Generic(n, w);
+                    int fdi = (upper ? (side == 0 ? 1 : 2) : (side == 0 ? 4 : 3)) * 10 + n;
+                    TriMesh model;
+                    if (library == null || !library.TryGetValue(fdi, out model)) model = Generic(n, w);
                     float height = model.V.Max(v => v.Z);
-                    result.Add(new DentureTooth { Fdi = (upper ? (side == 0 ? 1 : 2) : (side == 0 ? 4 : 3)) * 10 + n, Width = w, X = x, Y = y, Z = z,
+                    result.Add(new DentureTooth { Fdi = fdi, Width = w, X = x, Y = y, Z = z,
                         Pos = line[j] + up * (curve - height), Model = model });
                 }
             }
@@ -168,6 +197,92 @@ namespace ImplantPlan
             return m;
         }
 
+        /// <summary>Cera de un cuello: columna ovalada con el borde festoneado (bajo en vestibular, papila entre dientes).</summary>
+        static TriMesh Wax(float rx, float ry, float bottom)
+        {
+            const int S = 24;
+            var m = new TriMesh();
+            for (int k = 0; k < 2; k++)
+                for (int i = 0; i < S; i++)
+                {
+                    double a = 2 * Math.PI * i / S;
+                    float top = 0.7f + 2.1f * (float)Math.Pow(Math.Cos(a), 2);
+                    m.V.Add(new Vector3(rx * (float)Math.Cos(a), ry * (float)Math.Sin(a), k == 0 ? bottom : top));
+                }
+            m.V.Add(new Vector3(0, 0, bottom)); m.V.Add(new Vector3(0, 0, 1.5f));
+            for (int i = 0; i < S; i++)
+            {
+                int j = (i + 1) % S;
+                m.T.AddRange(new[] { i, j, S + j, i, S + j, S + i, 2 * S, j, i, 2 * S + 1, S + i, S + j });
+            }
+            return m;
+        }
+
+        /// <summary>
+        /// Lleva cada diente, en vertical, hasta tocar el antagonista (mismas coordenadas que el reborde). Devuelve cuántos ajustó.
+        /// </summary>
+        public static int Occlude(IList<DentureTooth> teeth, TriMesh antagonist, double maxMove = 4)
+        {
+            int moved = 0;
+            foreach (var t in teeth)
+            {
+                t.Dz = 0;
+                var posed = t.Posed();
+                float top = posed.V.Max(v => Vector3.Dot(v - t.Pos, t.Z)), r = (float)t.Width * 0.45f, best = float.MaxValue;
+                foreach (var v in antagonist.V)
+                {
+                    var d = v - t.Pos - t.X * t.Dx - t.Y * t.Dy;
+                    float h = Vector3.Dot(d, t.Z);
+                    if ((d - t.Z * h).LengthSquared() < r * r && Math.Abs(h - top) < Math.Abs(best)) best = h - top;
+                }
+                if (Math.Abs(best) <= maxMove) { t.Dz = best; moved++; }
+            }
+            return moved;
+        }
+
+        /// <summary>
+        /// Balance simplificado: la mandíbula se traslada (protrusiva y lateralidades) bajando según la guía condílea,
+        /// y se acortan los dientes que interfieren. No simula rotaciones como un articulador.
+        /// </summary>
+        public static string Balance(IList<DentureTooth> teeth, TriMesh antagonist, Vector3 up, bool upper, double condylarDeg, double travel)
+        {
+            up = Vector3.Normalize(up);
+            var center = teeth.Aggregate(Vector3.Zero, (s, t) => s + t.Pos) / teeth.Count;
+            Func<Func<int, bool>, Vector3> mean = sel => { var l = teeth.Where(t => sel(t.Fdi)).ToList(); return l.Count == 0 ? center : l.Aggregate(Vector3.Zero, (s, t) => s + t.Pos) / l.Count; };
+            var forward = mean(f => f % 10 == 1) - center; forward = Vector3.Normalize(forward - up * Vector3.Dot(forward, up));
+            var right = mean(f => f / 10 == 1 || f / 10 == 4) - mean(f => f / 10 == 2 || f / 10 == 3); right = Vector3.Normalize(right - up * Vector3.Dot(right, up));
+            float tan = (float)Math.Tan(condylarDeg * Math.PI / 180);
+            var names = new[] { "protrusiva", "lateralidad derecha", "lateralidad izquierda" };
+            var dirs = new[] { forward, right, -right };
+            var report = new List<string>(); var trim = new Dictionary<int, float>();
+            var points = teeth.ToDictionary(t => t.Fdi, t => t.Posed().V.Where(v => Vector3.Dot(v - t.Pos - t.Z * t.Dz, t.Z) > 5f).ToList());
+            for (int m = 0; m < 3; m++)
+            {
+                int hits = 0;
+                for (int step = 1; step <= 4; step++)
+                {
+                    float d = (float)travel * step / 4;
+                    var disp = (upper ? dirs[m] : -dirs[m]) * d + up * (d * tan);
+                    var moved = antagonist.V.Select(v => v + disp).ToList();
+                    foreach (var t in teeth)
+                    {
+                        float worst = 0;
+                        foreach (var p in points[t.Fdi])
+                            foreach (var v in moved)
+                            {
+                                var rel = v - p; float h = Vector3.Dot(rel, up);
+                                if (h < worst && h > -4 && (rel - up * h).LengthSquared() < 0.5f) worst = h;
+                            }
+                        float prev; trim.TryGetValue(t.Fdi, out prev);
+                        if (-worst > prev + 0.05f) { trim[t.Fdi] = -worst; hits++; }
+                    }
+                }
+                report.Add(names[m] + ": " + (hits == 0 ? "sin interferencias" : hits + " interferencias"));
+            }
+            foreach (var t in teeth) { float v; if (trim.TryGetValue(t.Fdi, out v)) t.Dz -= Math.Min(v, 2f); }
+            return string.Join(", ", report) + ". Dientes bajados: " + trim.Count + " (máximo 2 mm cada uno).";
+        }
+
         /// <summary>Une base, cera (columnas del reborde al cuello) y dientes. Con dos piezas, la base lleva los alveolos.</summary>
         public static void Build(TriMesh denBase, IList<DentureTooth> teeth, bool monolithic, out TriMesh basePart, out TriMesh teethPart, double voxel = 0.3)
         {
@@ -179,18 +294,18 @@ namespace ImplantPlan
                 var neck = t.Pos + t.X * t.Dx + t.Y * t.Dy + t.Z * t.Dz;
                 float drop = denBase.V.Where(p => (p - neck - up * Vector3.Dot(p - neck, up)).Length() < 3f).Select(p => Vector3.Dot(neck - p, up)).Where(d => d > 0).DefaultIfEmpty(0).Min();
                 float w = (float)t.Width * 0.5f;
-                var wax = Ibt.Box(new Vector3(-w, -2.5f, -drop - 0.5f), new Vector3(w, 2.5f, 2f));
+                var wax = Wax(w, 3f, -drop - 0.5f);
                 add.Add(new DentureTooth { Pos = neck, X = t.X, Y = t.Y, Z = t.Z, Model = wax }.Posed());
             }
             if (monolithic)
             {
                 add.AddRange(posed);
-                basePart = MeshOps.BooleanMany(add, new List<TriMesh>(), voxel);
+                basePart = MeshOps.BooleanMany(add, new List<TriMesh>(), voxel, blurPasses: 1);
                 teethPart = null;
             }
             else
             {
-                basePart = MeshOps.BooleanMany(add, posed, voxel);
+                basePart = MeshOps.BooleanMany(add, posed, voxel, blurPasses: 2);
                 teethPart = MeshOps.Merge(posed);
             }
         }

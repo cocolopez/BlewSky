@@ -41,6 +41,8 @@ namespace ImplantPlan
                     Width = vol.W, Height = vol.H, Depth = vol.D, VoxelX = vol.Sx, VoxelY = vol.Sy, VoxelZ = vol.Sz
                 };
             p.Plan = JsonSerializer.SerializeToNode(BuildPlan());
+            if (dentureWin != null) dentureWork = dentureWin.Capture();
+            p.Denture = dentureWork == null ? null : dentureWork.DeepClone();
 
             if (scanOrig != null)
             {
@@ -191,6 +193,8 @@ namespace ImplantPlan
                     guideMesh = gm;
                     guideModel = MakeModel(ToGeometry(gm), Color.FromArgb(255, 90, 200, 230));
                 }
+                if (dentureWin != null) dentureWin.Close();
+                dentureWork = proj.Denture == null ? null : proj.Denture.DeepClone();
                 orthoCase = new OrthoCase();
                 foreach (var oe in proj.Meshes.Where(m => m.Role == "ortho"))
                 {
