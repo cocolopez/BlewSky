@@ -35,7 +35,8 @@ Programa de planificación dental 3D para Windows: C# / WPF / .NET 8, compilaci�
 - Diseñar el alineador mismo (hoy se exportan los modelos para termoformar).
 
 **Etapas del plan sin empezar:**
-- **6** (empezada, `docs/IBT.md`): falta eje de inserción y retenciones de la cubeta, y probar en Windows.
+- **6** (`docs/IBT.md`): hecha en primera versión; falta probar en Windows.
+- **7** (`docs/PROTESIS.md`): primera versión; faltan antagonista, guardado en .bsproj y probar en Windows.
 - **7** Prótesis removible.
 - **8** Coronas, puentes y CAD.
 - **9** Segmentación craneofacial, vía aérea y cefalometría.

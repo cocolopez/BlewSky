@@ -86,13 +86,25 @@ namespace ImplantPlan
         }
 
         /// <summary>Cubeta de transferencia: cáscara sobre dientes y brackets, con alivio gingival y cortes en secciones.</summary>
-        public static TriMesh Tray(IList<SetupTooth> teeth, IList<TriMesh> brackets, double gap, double thickness, double gumRelief, IList<int> cutsAfter, double voxel = 0.25)
+        public static TriMesh Tray(IList<SetupTooth> teeth, IList<TriMesh> brackets, double gap, double thickness, double gumRelief, IList<int> cutsAfter, Vector3 removal, double voxel = 0.3)
         {
             var add = new List<TriMesh>(); var sub = new List<TriMesh>();
             foreach (var m in teeth.Select(t => t.Solid).Concat(brackets))
             {
                 add.Add(MeshOps.Offset(m, gap + thickness, voxel));
                 sub.Add(MeshOps.Offset(m, brackets.Contains(m) ? Math.Max(gap, 0.35) : gap, voxel));   // cierra las ranuras
+            }
+            // bloqueo de retenciones: la cavidad se barre hacia gingival, al revés del eje de retiro
+            if (removal.LengthSquared() > 0)
+            {
+                var dir = Vector3.Normalize(removal);
+                foreach (var m in sub.ToArray())
+                    for (float d = 0.5f; d <= 5f; d += 0.5f)
+                    {
+                        var c = new TriMesh();
+                        c.V.AddRange(m.V.Select(v => v - dir * d)); c.T.AddRange(m.T);
+                        sub.Add(c);
+                    }
             }
             foreach (var t in teeth)
             {

@@ -190,8 +190,9 @@ namespace ImplantPlan
             var teeth = engine.Teeth.Where(t => Data.Any(p => p.Fdi == t.Fdi)).ToList();
             var cut = cuts.Text.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(s => { int n; return int.TryParse(s, out n) ? n : 0; }).ToList();
             double g = Num(gap), th = Math.Max(0.6, Num(thick)), rel = Num(relief);
+            var axis = engine.Occlusal;   // eje de retiro: perpendicular al plano oclusal
             busy = true; msg.Text = "Generando la cubeta, puede tardar...";
-            try { tray = await Task.Run(() => Ibt.Tray(teeth, br, g, th, rel, cut)); Draw(); msg.Text = "Cubeta lista."; }
+            try { tray = await Task.Run(() => Ibt.Tray(teeth, br, g, th, rel, cut, axis)); Draw(); msg.Text = "Cubeta lista."; }
             catch (Exception ex) { ErrorLog.Add(ex, "IBT: cubeta"); msg.Text = ex.Message; }
             busy = false;
         }
