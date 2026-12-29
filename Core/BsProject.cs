@@ -62,6 +62,9 @@ namespace ImplantPlan
         public JsonNode Setup { get; set; }
         /// <summary>Trabajo de prótesis removible, con sus mallas. Los proyectos anteriores no lo traen.</summary>
         public JsonNode Denture { get; set; }
+        /// <summary>Trabajo de coronas y puentes, con sus mallas.</summary>
+        public JsonNode Cad { get; set; }
+        public JsonNode Craneo { get; set; }
         public string Notes { get; set; } = "";
     }
 

@@ -55,3 +55,6 @@ Subí el `bs.zip` actual y `Plan_etapas_Blewsky.txt` (y este archivo viene dentr
 - Etapas 5, 6 y 7: probar en Windows (gizmo, centro de resistencia, eje de retiro, guardado de prótesis).
 - Etapa 6: prueba de impresión de la cubeta.
 - Etapa 7: articulador real y anatomía de biblioteca comercial (fuera de alcance según el plan).
+- Etapa 8 (`docs/CORONAS.md`): probar en Windows.
+- Etapa 9 (`docs/CRANEO.md`): probar en Windows con un CBCT real.
+- Etapa 10 (`docs/COMUNICACION.md`): textura facial, tablas automáticas por módulo, ffmpeg en el instalador, probar en Windows.

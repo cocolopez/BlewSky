@@ -76,6 +76,9 @@
                         <MenuItem Header="Ortodoncia: análisis de las dos arcadas..." Click="Ortho_Click"/>
                         <MenuItem Header="Cementado indirecto (IBT)..." Click="Ibt_Click"/>
                         <MenuItem Header="Prótesis removible..." Click="Denture_Click"/>
+                        <MenuItem Header="Coronas y puentes..." Click="Cad_Click"/>
+                        <MenuItem Header="Vía aérea, hueso y cefalometría..." Click="Craneo_Click"/>
+                        <MenuItem Header="Comunicación, informes y exportación..." Click="Comunicacion_Click"/>
                         <MenuItem Header="Importar biblioteca desde una carpeta (implantes, manguitos, kits)..." Click="ImportLibrary_Click"/>
                 <MenuItem Header="Importar modelo de implante (STL del fabricante)..." Click="ImportModel_Click"/>
                 <MenuItem Header="Pedir modelos a un fabricante (texto)..." Click="RequestModels_Click"/>

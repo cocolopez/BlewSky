@@ -43,6 +43,10 @@ namespace ImplantPlan
             p.Plan = JsonSerializer.SerializeToNode(BuildPlan());
             if (dentureWin != null) dentureWork = dentureWin.Capture();
             p.Denture = dentureWork == null ? null : dentureWork.DeepClone();
+            if (cadWin != null) cadWork = cadWin.Capture();
+            p.Cad = cadWork == null ? null : cadWork.DeepClone();
+            if (craneoWin != null) craneoWork = craneoWin.Capture();
+            p.Craneo = craneoWork == null ? null : craneoWork.DeepClone();
 
             if (scanOrig != null)
             {
@@ -195,6 +199,10 @@ namespace ImplantPlan
                 }
                 if (dentureWin != null) dentureWin.Close();
                 dentureWork = proj.Denture == null ? null : proj.Denture.DeepClone();
+                if (cadWin != null) cadWin.Close();
+                cadWork = proj.Cad == null ? null : proj.Cad.DeepClone();
+                if (craneoWin != null) craneoWin.Close();
+                craneoWork = proj.Craneo == null ? null : proj.Craneo.DeepClone();
                 orthoCase = new OrthoCase();
                 foreach (var oe in proj.Meshes.Where(m => m.Role == "ortho"))
                 {

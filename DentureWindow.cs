@@ -138,7 +138,7 @@ namespace ImplantPlan
         static List<float[]> Pack(List<NVec> l) { return l.Select(p => new[] { p.X, p.Y, p.Z }).ToList(); }
         static void Unpack(List<float[]> from, List<NVec> to) { to.Clear(); if (from != null) to.AddRange(from.Select(p => new NVec(p[0], p[1], p[2]))); }
 
-        static string Encode(TriMesh m)
+        internal static string Encode(TriMesh m)
         {
             var s = new MemoryStream();
             using (var w = new BinaryWriter(s))
@@ -149,7 +149,7 @@ namespace ImplantPlan
             return Convert.ToBase64String(s.ToArray());
         }
 
-        static TriMesh Decode(string text)
+        internal static TriMesh Decode(string text)
         {
             var m = new TriMesh();
             using (var r = new BinaryReader(new MemoryStream(Convert.FromBase64String(text))))

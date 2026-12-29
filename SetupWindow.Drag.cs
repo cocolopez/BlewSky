@@ -129,3 +129,12 @@ namespace ImplantPlan
         }
     }
 }
+
+namespace ImplantPlan
+{
+    public sealed partial class SetupWindow
+    {
+        /// <summary>Muestra la etapa que corresponde a un avance de 0 a 1 (para la animación).</summary>
+        internal void ShowProgress(double t) { if (plan != null) stageSlider.Value = Math.Round(Math.Max(0, Math.Min(1, t)) * plan.Stages); }
+    }
+}
