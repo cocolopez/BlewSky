@@ -74,6 +74,9 @@
                         <MenuItem Header="Diseñar férula oclusal / placa..." Click="Splint_Click"/>
                         <MenuItem Header="Segmentar dientes del escaneo..." Click="Segment_Click"/>
                         <MenuItem Header="Ortodoncia: análisis de las dos arcadas..." Click="Ortho_Click"/>
+                        <MenuItem Header="Importar implantes desde CSV..." Click="ImportCsv_Click"/>
+                        <MenuItem Header="Pieza de prueba de ajuste de manguitos..." Click="FitTest_Click"/>
+                        <MenuItem Header="Verificar una medida del CBCT..." Click="VerifyMeasure_Click"/>
                         <MenuItem Header="Cementado indirecto (IBT)..." Click="Ibt_Click"/>
                         <MenuItem Header="Prótesis removible..." Click="Denture_Click"/>
                         <MenuItem Header="Coronas y puentes..." Click="Cad_Click"/>

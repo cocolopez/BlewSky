@@ -120,10 +120,10 @@ namespace ImplantPlan
             panel.Children.Add(new TextBlock { Text = m.Name, FontSize = 30, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White });
             panel.Children.Add(new TextBlock { Text = m.Summary, FontSize = 15, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 14) });
             bool splintPage = m.Id == Modules.Ferulas, orthoPage = m.Id == Modules.Ortodoncia;
-            var open = new Button { Content = splintPage ? "Diseñar férula..." : orthoPage ? "Abrir el análisis ortodóncico..." : "Editar malla...", Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14 };
+            var open = new Button { Content = splintPage ? "Diseñar férula..." : orthoPage ? "Abrir el análisis ortodóncico..." : m.Id == Modules.Ibt ? "Abrir cementado indirecto..." : m.Id == Modules.Protesis ? "Diseñar prótesis..." : m.Id == Modules.Coronas ? "Diseñar coronas y puentes..." : "Editar malla...", Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Left, FontSize = 14 };
             var st = TryFindResource("AccentBtn") as Style;
             if (st != null) open.Style = st;
-            open.Click += (s, e) => { if (m.Id == Modules.Ferulas) OpenSplintWindow(); else if (m.Id == Modules.Ortodoncia) OpenOrtho(); else OpenMeshEditor(null); };
+            open.Click += (s, e) => { if (m.Id == Modules.Ferulas) OpenSplintWindow(); else if (m.Id == Modules.Ortodoncia) OpenOrtho(); else if (m.Id == Modules.Ibt) Ibt_Click(s, e); else if (m.Id == Modules.Protesis) Denture_Click(s, e); else if (m.Id == Modules.Coronas) Cad_Click(s, e); else OpenMeshEditor(null); };
             panel.Children.Add(open);
             panel.Children.Add(new TextBlock { Text = "Incluye", FontWeight = FontWeights.SemiBold, Foreground = accent, Margin = new Thickness(0, 16, 0, 4) });
             if (m.Planned != null)
@@ -137,7 +137,9 @@ namespace ImplantPlan
             }
             panel.Children.Add(new TextBlock
             {
-                Text = orthoPage
+                Text = m.Id == Modules.Ibt ? "Se abre en una ventana aparte y usa las arcadas ya segmentadas en Ortodoncia."
+                    : m.Id == Modules.Protesis || m.Id == Modules.Coronas ? "Se abre en una ventana aparte; el trabajo se guarda dentro del .bsproj."
+                    : orthoPage
                     ? "El análisis se abre en una ventana aparte: cargá las dos arcadas (en oclusión), segmentá y numerá los dientes y calculá. El caso se guarda dentro del .bsproj."
                     : splintPage
                     ? "El diseñador se abre en una ventana aparte. Abrí la arcada (STL), dibujá el límite, elegí la dirección de inserción y generá la férula; después exportá el STL o agregala al proyecto (se guarda en el .bsproj)."

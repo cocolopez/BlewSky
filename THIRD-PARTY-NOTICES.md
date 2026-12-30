@@ -30,3 +30,6 @@ Para cada paquete, abrir su página en nuget.org y confirmar la licencia (campo 
 - Ningún archivo, modelo 3D, catálogo oficial ni imagen de fabricantes de implantes, de manguitos o de otros programas.
 - Los catálogos de `Libraries/` son genéricos y propios. Las medidas del catálogo interno son orientativas y deben confirmarse con el fabricante (ver `docs/NOMBRE-Y-MARCAS.md`).
 - Las marcas mencionadas en el programa pertenecen a sus dueños y se nombran solo para identificar compatibilidad.
+
+## FFmpeg
+El instalador incluye ffmpeg.exe (https://ffmpeg.org), bajo licencia GPL. Código fuente en https://ffmpeg.org/download.html.

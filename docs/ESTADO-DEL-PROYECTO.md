@@ -57,4 +57,8 @@ Subí el `bs.zip` actual y `Plan_etapas_Blewsky.txt` (y este archivo viene dentr
 - Etapa 7: articulador real y anatomía de biblioteca comercial (fuera de alcance según el plan).
 - Etapa 8 (`docs/CORONAS.md`): probar en Windows.
 - Etapa 9 (`docs/CRANEO.md`): probar en Windows con un CBCT real.
-- Etapa 10 (`docs/COMUNICACION.md`): textura facial, tablas automáticas por módulo, ffmpeg en el instalador, probar en Windows.
+- Etapa 10 (`docs/COMUNICACION.md`): textura en PLY, probar en Windows.
+
+## Plan de mejoras
+- M1 (estabilidad y pruebas): SALTEADA a pedido; pendiente completa.
+- M2: hecho importar CSV de implantes, pieza de prueba de ajuste, registro de verificación de medidas y resumen de contactos en férulas. Pendiente: cargar datos de fabricante verificados (CSV), imprimir y validar guía y férula, y mejorar la articulación de la férula.

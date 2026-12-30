@@ -3,9 +3,9 @@
 Menú **Herramientas → Comunicación, informes y exportación...**.
 
 Pendientes y límites:
-- Falta la textura del escaneo facial.
-- El informe suma automáticamente solo los datos del paciente y la cefalometría (con su ventana abierta); el resto de los módulos entra como imágenes o texto de la plantilla, no como tablas automáticas.
+- Textura facial solo en OBJ; un PLY se carga sin textura ni color.
+- Las tablas salen de cada módulo: implantes, ortodoncia, IBT, prótesis, coronas y cefalometría (esta última con su ventana abierta). Una plantilla guardada antes no tiene las etiquetas nuevas: agregarlas.
 - Los soportes son columnas rectas bajo los puntos más bajos de cada celda, sin análisis de voladizos.
-- ffmpeg no está incluido en el instalador: poner `ffmpeg.exe` junto al programa; si no, queda la secuencia PNG.
+- El build de GitHub Actions incluye `ffmpeg.exe` (vía Chocolatey) en el instalador y el portable. Ese binario es GPL: al distribuirlo hay que acompañar su licencia y el acceso al código fuente.
 - El visor muestra las mallas principales del proyecto, no los trabajos de prótesis, coronas ni cráneo.
 - Sin probar en Windows.

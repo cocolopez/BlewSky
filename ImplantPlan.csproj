@@ -34,4 +34,9 @@
     <PackageReference Include="PDFsharp-wpf" Version="6.1.1" />
   </ItemGroup>
 
+  <!-- ffmpeg para los videos: solo en el build de GitHub Actions, se copia junto al programa -->
+  <Target Name="IncluirFfmpeg" AfterTargets="Publish" Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <Exec Command="choco install ffmpeg -y --no-progress" />
+    <Copy SourceFiles="$(ProgramData)\chocolatey\lib\ffmpeg\tools\ffmpeg\bin\ffmpeg.exe" DestinationFolder="$(PublishDir)" />
+  </Target>
 </Project>

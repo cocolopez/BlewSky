@@ -283,7 +283,7 @@ namespace ImplantPlan
                     {
                         var d = MeshOps.DistanceMap(arch, antagNow, 3.0);
                         archVisual.Content = ColorModel(arch, d, 3.0f, ContactStops());
-                        legendText.Text = "Contactos arcada – antagonista: rojo = toca (menos de 0,1 mm), amarillo = 0,5 mm, verde = 1,5 mm, azul = 3 mm o más.";
+                        legendText.Text = "Contactos arcada – antagonista: rojo = toca (menos de 0,1 mm), amarillo = 0,5 mm, verde = 1,5 mm, azul = 3 mm o más." + " " + ContactReport.Text(arch, d);
                     }
                     else archVisual.Content = Solid(arch, Color.FromRgb(225, 215, 195));
                 }

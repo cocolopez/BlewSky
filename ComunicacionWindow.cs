@@ -34,6 +34,7 @@ namespace ImplantPlan
         readonly List<BitmapSource> captures = new List<BitmapSource>();
         List<Window> windows = new List<Window>();
         TriMesh face, reference;
+        List<Point> faceUv; Brush faceTexture;
         readonly List<NVec> facePts = new List<NVec>(), refPts = new List<NVec>(), midline = new List<NVec>(), occlusal = new List<NVec>(), smile = new List<NVec>();
         readonly string dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Blewsky");
         List<PrintProfile> profiles = new List<PrintProfile> { new PrintProfile(), new PrintProfile { Name = "Modelo dental con soportes", Supports = true, TiltX = 15 } };
@@ -55,16 +56,16 @@ namespace ImplantPlan
             Add(side, "Agregar captura al informe", () => { captures.Add(Capture(Target())); msg.Text = captures.Count + " imágenes en el informe."; });
             Label(side, "Cuadros de la animación"); side.Children.Add(frames);
             Add(side, "Animación orbital / de etapas...", Animate);
-            Label(side, "Plantilla del informe ({paciente}, {documento}, {profesional}, {consultorio}, {fecha}, {cefalometria}; una línea con | es una fila de tabla)");
+            Label(side, "Plantilla del informe ({paciente}, {documento}, {profesional}, {consultorio}, {fecha}, {implantes}, {ortodoncia}, {ibt}, {protesis}, {coronas}, {cefalometria}; una línea con | es una fila de tabla)");
             var templatePath = Path.Combine(dataDir, "plantilla_informe.txt");
             template.Text = File.Exists(templatePath) ? File.ReadAllText(templatePath)
-                : "# Informe de planificación\nPaciente | {paciente}\nDocumento | {documento}\nProfesional | {profesional}\nFecha | {fecha}\n\n{cefalometria}\n\nBlewsky no es un dispositivo médico certificado: verificar toda la planificación.";
+                : "# Informe de planificación\nPaciente | {paciente}\nDocumento | {documento}\nProfesional | {profesional}\nFecha | {fecha}\n\n{implantes}\n{ortodoncia}\n{ibt}\n{protesis}\n{coronas}\n{cefalometria}\n\nBlewsky no es un dispositivo médico certificado: verificar toda la planificación.";
             side.Children.Add(template);
             Add(side, "Guardar plantilla", () => { Directory.CreateDirectory(dataDir); File.WriteAllText(templatePath, template.Text); msg.Text = "Plantilla guardada."; });
             Add(side, "Generar informe PDF...", Report);
             Add(side, "Visor de un proyecto (solo lectura)...", Viewer);
             Label(side, "Análisis facial (Shift+clic)");
-            Add(side, "Abrir escaneo facial (OBJ/PLY)...", () => { var m = Open(); if (m != null) { face = m; facePts.Clear(); midline.Clear(); occlusal.Clear(); smile.Clear(); Draw(); view.ZoomExtents(); } });
+            Add(side, "Abrir escaneo facial (OBJ/PLY)...", () => { OpenFace(); });
             Add(side, "Abrir referencia (escaneo o hueso STL)...", () => { var m = Open(); if (m != null) { reference = m; refPts.Clear(); Draw(); view.ZoomExtents(); } });
             foreach (var t in new[] { "Punto en la cara (alinear)", "Punto en la referencia (alinear)", "Línea media (2)", "Plano oclusal (3)", "Sonrisa" }) facialTool.Items.Add(t);
             facialTool.SelectedIndex = 0; side.Children.Add(facialTool);
@@ -292,6 +293,43 @@ namespace ImplantPlan
             return d.ShowDialog(this) == true ? ScanReader.Read(d.FileName) : null;
         }
 
+        void OpenFace()
+        {
+            var d = new Microsoft.Win32.OpenFileDialog { Filter = "Escaneo facial (*.obj;*.ply;*.stl)|*.obj;*.ply;*.stl" };
+            if (d.ShowDialog(this) != true) return;
+            faceUv = null; faceTexture = null;
+            if (d.FileName.EndsWith(".obj", StringComparison.OrdinalIgnoreCase))
+            {
+                var t = TexturedMesh.Load(d.FileName);
+                face = t.Mesh;
+                var file = t.Texture;
+                if (file == null)
+                {
+                    var pick = new Microsoft.Win32.OpenFileDialog { Title = "Textura (opcional: Cancelar para seguir sin ella)", Filter = "Imagen (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp" };
+                    if (pick.ShowDialog(this) == true) file = pick.FileName;
+                }
+                if (file != null)
+                {
+                    var image = new BitmapImage(); image.BeginInit(); image.CacheOption = BitmapCacheOption.OnLoad; image.UriSource = new Uri(Path.GetFullPath(file)); image.EndInit();
+                    faceTexture = new ImageBrush(image) { ViewportUnits = BrushMappingMode.Absolute, TileMode = TileMode.Tile };
+                    faceUv = t.Uv.Select(u => new Point(u.X, 1 - u.Y)).ToList();
+                }
+            }
+            else face = ScanReader.Read(d.FileName);
+            facePts.Clear(); midline.Clear(); occlusal.Clear(); smile.Clear(); Draw(); view.ZoomExtents();
+            msg.Text = faceTexture != null ? "Cara cargada con textura." : "Cara cargada sin textura.";
+        }
+
+        GeometryModel3D Textured()
+        {
+            var g = new MeshGeometry3D();
+            foreach (var v in face.V) g.Positions.Add(new Point3D(v.X, v.Y, v.Z));
+            foreach (int i in face.T) g.TriangleIndices.Add(i);
+            foreach (var u in faceUv) g.TextureCoordinates.Add(u);
+            var mat = new DiffuseMaterial(faceTexture);
+            return new GeometryModel3D(g, mat) { BackMaterial = mat };
+        }
+
         void Click(object sender, MouseButtonEventArgs e)
         {
             if ((Keyboard.Modifiers & ModifierKeys.Shift) == 0) return;
@@ -328,7 +366,7 @@ namespace ImplantPlan
         {
             var group = new Model3DGroup();
             if (reference != null) group.Children.Add(Model(reference, reference.T, Color.FromRgb(235, 228, 210)));
-            if (face != null) group.Children.Add(Model(face, face.T, Color.FromArgb(150, 225, 170, 140)));
+            if (face != null) group.Children.Add(faceUv != null ? Textured() : Model(face, face.T, Color.FromArgb(150, 225, 170, 140)));
             Action<NVec, Color> dot = (p, c) => { var b = Ibt.Box(p - new NVec(0.7f), p + new NVec(0.7f)); group.Children.Add(Model(b, b.T, c)); };
             // líneas como hileras de puntos
             Action<List<NVec>, Color, bool> path = (l, c, closed) =>
