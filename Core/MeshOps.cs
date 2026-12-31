@@ -391,6 +391,7 @@ namespace ImplantPlan
         /// <summary>Distancia con signo (mm) de cada vóxel a la superficie: negativa dentro, positiva fuera.</summary>
         static float[] SignedDistance(TriMesh m, Grid g)
         {
+            Cancelacion.Revisar();
             var inside = VoxelizeSolid(m, g);
             long n = g.Count;
             var dOut = new float[n];   // para los vóxeles de afuera: distancia² al vóxel de adentro más cercano
@@ -578,6 +579,7 @@ namespace ImplantPlan
         /// </summary>
         static bool[] VoxelizeSolid(TriMesh m, Grid g)
         {
+            Cancelacion.Revisar();
             int nx = g.NX, ny = g.NY, nz = g.NZ;
             var cols = new List<float>[ny * nz];
             const double jy = 0.00137, jz = 0.00251;   // el muestreo se corre un poquito para no caer justo sobre aristas

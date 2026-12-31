@@ -50,6 +50,7 @@ namespace ImplantPlan
             var steps = new[] { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
             while (queue.Count > 0)
             {
+                if ((queue.Count & 4095) == 0) Cancelacion.Revisar();
                 var (i, j, k) = queue.Dequeue();
                 byte label = g.Label[i + g.X * (j + g.Y * k)];
                 foreach (var (di, dj, dk) in steps)

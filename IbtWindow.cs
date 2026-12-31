@@ -67,6 +67,7 @@ namespace ImplantPlan
             AddButton(side, "Generar cubeta", MakeTray);
             AddButton(side, "Exportar STL...", Export);
             side.Children.Add(msg);
+            WindowTools.Attach(this, side, () => busy, () => engine == null ? null : JsonSerializer.Serialize(Data), s => { Data.Clear(); Data.AddRange(JsonSerializer.Deserialize<List<BracketPlacement>>(s)); Changed(); }, view);
             var root = new DockPanel();
             var scroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             DockPanel.SetDock(scroll, Dock.Left); root.Children.Add(scroll);

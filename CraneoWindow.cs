@@ -88,6 +88,7 @@ namespace ImplantPlan
             Add(side, "Ver medidas", () => msg.Text = Report());
             Add(side, "Exportar STL y reporte...", Export);
             side.Children.Add(msg);
+            WindowTools.Attach(this, side, () => busy, () => Capture().ToJsonString(), s => Restore(JsonNode.Parse(s)), view);
             var root = new DockPanel();
             var scroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             DockPanel.SetDock(scroll, Dock.Left); root.Children.Add(scroll);

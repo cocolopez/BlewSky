@@ -85,6 +85,7 @@ namespace ImplantPlan
             Add(side, "Guardar trabajo...", SaveWork);
             Add(side, "Abrir trabajo...", LoadWork);
             side.Children.Add(msg);
+            WindowTools.Attach(this, side, () => busy, () => Capture()?.ToJsonString(), s => Restore(System.Text.Json.Nodes.JsonNode.Parse(s)), view);
             var root = new DockPanel();
             var scroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             DockPanel.SetDock(scroll, Dock.Left); root.Children.Add(scroll);

@@ -45,6 +45,9 @@
                 <Menu Grid.Column="3" HorizontalAlignment="Left" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                     <MenuItem Header="_Archivo">
                         <MenuItem Header="Abrir carpeta del proyecto..." Click="OpenDicom_Click"/>
+                        <MenuItem Header="Implantes paso a paso..." Click="Guia_Click"/>
+                        <MenuItem Header="Pacientes..." Click="Pacientes_Click"/>
+                        <MenuItem Header="Usar el implante y manguito actuales como predeterminados" Click="GuardarPreferencias_Click"/>
                         <MenuItem Header="Cargar caso de demostración" Click="Demo_Click"/>
                         <MenuItem Header="Importar TC del modelo con marcadores..." Click="ImpressionCt_Click"/>
                         <Separator/>

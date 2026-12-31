@@ -73,4 +73,7 @@ Subí el `bs.zip` actual y `Plan_etapas_Blewsky.txt` (y este archivo viene dentr
 - M3: marcación automática de dientes (propuesta). Falta validarla y ajustarla con escaneos reales.
 - M5: anatomía genérica con cúspides, surcos, rebordes y mamelones. No reemplaza una biblioteca anatómica.
 - M1 (pruebas automáticas en el build) sigue pendiente. El build compila.
-- M1: hay pruebas automáticas del cálculo en `tests/`, que corren al publicar en GitHub Actions. Pendiente: pruebas de las ventanas (manuales) y unificar deshacer, progreso y cancelar.
+- M1: hay pruebas automáticas del cálculo en `tests/`, que corren al publicar en GitHub Actions. Las ventanas nuevas tienen deshacer/rehacer, progreso y cancelar. Pendiente: pruebas manuales de las ventanas en Windows.
+- Flujo de implantes: guía paso a paso, avisos de nervio e implantes antes de exportar, guardado automático y recuperación.
+- Hecho también: lista de pacientes y valores por defecto (implante, manguito, impresora).
+- Pendiente del flujo: caso único para todos los módulos, panel único de impresión e informe automático.

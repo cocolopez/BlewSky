@@ -77,7 +77,7 @@ namespace ImplantPlan
 
         public MainWindow()
         {
-            InitializeComponent();
+            InitializeComponent(); IniciarFlujo();
             AxialView.Title = "AXIAL"; CoronalView.Title = "CORONAL"; SagittalView.Title = "SAGITAL";
             PanoView.Title = "PANORÁMICA"; CrossView.Title = "TRANSVERSAL";
             PanoView.Message = "Marcá el arco dentario en la vista axial\n(herramienta \"Marcar arco\", 3 o más puntos)";
@@ -1579,7 +1579,7 @@ namespace ImplantPlan
         }
 
         void ExportGuide_Click(object sender, RoutedEventArgs e)
-        {
+        { if (!ConfirmarSeguridad()) return;
             if (guideMesh == null) { MessageBox.Show(this, "Primero generá la guía quirúrgica."); return; }
             var dlg = new SaveFileDialog { Filter = "STL (*.stl)|*.stl", FileName = "guia_quirurgica.stl" };
             if (dlg.ShowDialog(this) == true) { MeshTools.WriteStl(dlg.FileName, guideMesh, "Guia ImplantPlan"); SetStatus("Exportado: " + dlg.FileName); }

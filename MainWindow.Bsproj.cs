@@ -101,6 +101,7 @@ namespace ImplantPlan
                 SetStatus("Guardando el proyecto...");
                 IsEnabled = false;
                 await Task.Run(() => BsProjectFile.Save(path, proj, meshes));
+                RegistrarCaso(path);
                 SetStatus("Proyecto guardado: " + path + " (" + proj.Meshes.Count + " malla(s); el DICOM no se copia, solo se guarda su ubicación).");
             }
             catch (Exception ex)
@@ -117,6 +118,7 @@ namespace ImplantPlan
             var dlg = new OpenFileDialog { Filter = "Proyecto Blewsky (*.bsproj)|*.bsproj" };
             if (dlg.ShowDialog(this) != true) return;
             await OpenBsProjFile(dlg.FileName);
+            RegistrarCaso(dlg.FileName);
         }
 
         async Task OpenBsProjFile(string path)

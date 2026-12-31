@@ -82,8 +82,25 @@ namespace ImplantPlan
             Label(side, "Impresión (editar perfiles en " + profilePath + ")");
             foreach (var p in profiles) profile.Items.Add(p.Name);
             profile.SelectedIndex = 0; side.Children.Add(profile);
+            try
+            {
+                var wanted = Casos.Leer<Preferencias>(MainWindow.ArchivoPreferencias).Impresora;
+                int found = profiles.FindIndex(p => p.Name == wanted);
+                if (found >= 0) profile.SelectedIndex = found;
+            }
+            catch (Exception ex) { ErrorLog.Add(ex, "Preferencias"); }
+            profile.SelectionChanged += (s, e) =>
+            {
+                try
+                {
+                    var p = Casos.Leer<Preferencias>(MainWindow.ArchivoPreferencias);
+                    p.Impresora = profiles[profile.SelectedIndex].Name; Casos.Escribir(MainWindow.ArchivoPreferencias, p);
+                }
+                catch (Exception ex) { ErrorLog.Add(ex, "Preferencias"); }
+            };
             Add(side, "Preparar STL para imprimir...", Print);
             side.Children.Add(msg);
+            WindowTools.Attach(this, side, () => busy);
             var root = new DockPanel();
             var scroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             DockPanel.SetDock(scroll, Dock.Left); root.Children.Add(scroll);
@@ -176,7 +193,7 @@ namespace ImplantPlan
                 Directory.CreateDirectory(dir);
                 var position = camera.Position; var look = camera.LookDirection; var up = camera.UpDirection;
                 var target = position + look; var axis = up; axis.Normalize();
-                for (int i = 0; i < n; i++)
+                for (int i = 0; i < n && !Cancelacion.Pedida; i++)
                 {
                     // ida y vuelta de 60° en la vista actual, avanzando las etapas si es el setup
                     double angle = 30 * Math.Sin(2 * Math.PI * i / n);

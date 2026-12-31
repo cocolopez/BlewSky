@@ -89,6 +89,30 @@ static class Pruebas
             return SegmentCleanup.Clean(g, l)[40 * 81 + 60] == 0;
         });
 
+        Caso("cancelar interrumpe un cálculo largo", () =>
+        {
+            Cancelacion.Pedida = true;
+            try { MeshOps.Offset(Ibt.Box(Vector3.Zero, Vector3.One), 0.5); return false; }
+            catch (OperationCanceledException) { return true; }
+            finally { Cancelacion.Pedida = false; }
+        });
+
+        Caso("seguridad: avisa cerca del nervio y no avisa lejos", () =>
+        {
+            var imp = new[] { (new Vector3(0, 0, 10), Vector3.Zero, 4.0) };
+            return Seguridad.Revisar(imp, new[] { new Vector3(-5, 3, 0), new Vector3(5, 3, 0) }).Count == 1
+                && Seguridad.Revisar(imp, new[] { new Vector3(-5, 8, 0), new Vector3(5, 8, 0) }).Count == 0;
+        });
+
+        Caso("pacientes: sin repetidos y búsqueda por nombre", () =>
+        {
+            var l = new List<ImplantPlan.Caso>();
+            Casos.Registrar(l, new ImplantPlan.Caso { Ruta = "a.bsproj", Paciente = "Ana" });
+            Casos.Registrar(l, new ImplantPlan.Caso { Ruta = "b.bsproj", Paciente = "Beto" });
+            Casos.Registrar(l, new ImplantPlan.Caso { Ruta = "A.bsproj", Paciente = "Ana María" });
+            return l.Count == 2 && Casos.Buscar(l, "ana").Count == 1;
+        });
+
         Console.WriteLine((total - fallas) + " de " + total + " pruebas correctas.");
         return fallas == 0 ? 0 : 1;
     }
