@@ -34,7 +34,7 @@ namespace ImplantPlan
                             try
                             {
                                 var poses = e.Teeth.ToDictionary(t => t.Fdi, t => pl.Pose(t.Fdi, st));
-                                var r = StageBuilder.RemovableShell(e, data, poses, o, 0.7, 0.05, 0.2);
+                                var r = Retainers.RemovableShell(e, data, poses, o, 0.7, 0.05, 0.2);
                                 MeshTools.WriteStl(Path.Combine(dlg.FolderName, name + ".stl"), r.Mesh, name); written++;
                             }
                             catch (Exception ex) { failed.Add(name + ": " + ex.Message); }
