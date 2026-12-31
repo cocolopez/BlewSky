@@ -125,6 +125,9 @@ namespace ImplantPlan
         TriMesh Open(out string path)
         {
             path = "";
+            bool fromFile;
+            var own = CasoActual.Elegir(this, out fromFile);
+            if (!fromFile) return own;
             var d = new Microsoft.Win32.OpenFileDialog { Filter = "Mallas (*.stl;*.ply;*.obj)|*.stl;*.ply;*.obj" };
             if (d.ShowDialog(this) != true) return null;
             path = d.FileName;
@@ -146,6 +149,8 @@ namespace ImplantPlan
         sealed class Work
         {
             public Dictionary<string, string> Meshes { get; set; }
+            public string BasePart { get; set; }
+            public string TeethPart { get; set; }
             public List<float[]> Plane { get; set; } public List<float[]> Arch { get; set; } public List<float[]> Border { get; set; }
             public Dictionary<int, float[]> Adjust { get; set; }
             public string[] Values { get; set; } public bool[] Checks { get; set; }
@@ -189,7 +194,8 @@ namespace ImplantPlan
             foreach (var t in teeth) meshes["tooth" + t.Fdi] = Encode(t.Model);
             return System.Text.Json.JsonSerializer.SerializeToNode(new Work
             {
-                Meshes = meshes, Plane = Pack(plane), Arch = Pack(arch), Border = Pack(border),
+                Meshes = meshes, BasePart = basePart == null ? null : Encode(basePart), TeethPart = teethPart == null ? null : Encode(teethPart),
+                Plane = Pack(plane), Arch = Pack(arch), Border = Pack(border),
                 Adjust = teeth.ToDictionary(t => t.Fdi, t => new[] { t.Dx, t.Dy, t.Dz, t.Rot }),
                 Values = Boxes().Select(b => b.Text).ToArray(), Checks = Boxes2().Select(c => c.IsChecked == true).ToArray()
             });
@@ -214,6 +220,8 @@ namespace ImplantPlan
                     t.Model = read("tooth" + t.Fdi) ?? t.Model;
                 }
             }
+            basePart = w.BasePart == null ? null : Decode(w.BasePart);
+            teethPart = w.TeethPart == null ? null : Decode(w.TeethPart);
             Draw(); view.ZoomExtents();
         }
 

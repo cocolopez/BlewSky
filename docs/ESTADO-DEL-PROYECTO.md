@@ -76,4 +76,5 @@ Subí el `bs.zip` actual y `Plan_etapas_Blewsky.txt` (y este archivo viene dentr
 - M1: hay pruebas automáticas del cálculo en `tests/`, que corren al publicar en GitHub Actions. Las ventanas nuevas tienen deshacer/rehacer, progreso y cancelar. Pendiente: pruebas manuales de las ventanas en Windows.
 - Flujo de implantes: guía paso a paso, avisos de nervio e implantes antes de exportar, guardado automático y recuperación.
 - Hecho también: lista de pacientes y valores por defecto (implante, manguito, impresora).
-- Pendiente del flujo: caso único para todos los módulos, panel único de impresión e informe automático.
+- Hecho: mallas del caso disponibles en prótesis, coronas y comunicación; panel Imprimir; informe del caso en un paso. Pendiente: probar en Windows; la prótesis y la cefalometría guardada ya entran en Imprimir e informe.
+- Avisos de seguridad con el CBCT (aire y falta de hueso alrededor del implante). No revisa dientes vecinos. Esc cancela en férulas y setup.

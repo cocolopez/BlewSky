@@ -43,7 +43,7 @@ namespace ImplantPlan
         Button borderBtn, rampBtn, genBtn, exportBtn, addBtn;
 
         public SplintWindow(Action<string, TriMesh> addAsModel)
-        {
+        { Escape.Cancela(this, () => busy);
             this.addAsModel = addAsModel;
             try { Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Blewsky;component/Theme.xaml") }); }
             catch (Exception ex) { ErrorLog.Add(ex, "Férulas: tema"); }

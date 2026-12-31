@@ -20,6 +20,7 @@ namespace ImplantPlan
 
         void IniciarFlujo()
         {
+            CasoActual.Mallas = MallasDelCaso;
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
             timer.Tick += async (s, e) =>
             {
@@ -61,7 +62,16 @@ namespace ImplantPlan
         List<string> AvisosSeguridad()
         {
             Func<Point3D, System.Numerics.Vector3> v = p => new System.Numerics.Vector3((float)p.X, (float)p.Y, (float)p.Z);
-            return Seguridad.Revisar(implants.Select(i => (v(i.Head), v(i.Apex), i.Dia)).ToList(), nerve.Select(v).ToList());
+            var list = implants.Where(i => !EsEndo(i)).Select(i => (v(i.Head), v(i.Apex), i.Dia)).ToList();
+            var r = Seguridad.Revisar(list, nerve.Select(v).ToList());
+            if (vol != null) r.AddRange(Hueso.Revisar(p => vol.Sample(p.X, p.Y, p.Z), list));
+            // accesos endodónticos: solo se controla el nervio
+            if (nerve.Count > 1)
+                foreach (var a in implants.Where(EsEndo))
+                    for (int k = 0; k + 1 < nerve.Count; k++)
+                        if (Seguridad.Distancia(v(a.Head), v(a.Apex), v(nerve[k]), v(nerve[k + 1])) < 2)
+                        { r.Add("Acceso endodóntico: a menos de 2 mm del nervio."); break; }
+            return r;
         }
 
         /// <summary>False si hay avisos y el profesional decide no seguir.</summary>

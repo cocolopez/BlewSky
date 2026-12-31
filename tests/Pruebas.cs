@@ -113,6 +113,50 @@ static class Pruebas
             return l.Count == 2 && Casos.Buscar(l, "ana").Count == 1;
         });
 
+        Caso("hueso: avisa del seno y no avisa en hueso denso", () =>
+        {
+            var imp = new[] { (new Vector3(0, 0, 0), new Vector3(0, 0, 10), 4.0) };
+            return Hueso.Revisar(p => 700f, imp).Count == 0 && Hueso.Revisar(p => p.Z > 10.5f ? -1000f : 700f, imp).Count == 1;
+        });
+
+        Caso("ángulo entre implantes: avisa con 40° y no con 10°", () =>
+        {
+            Func<double, List<string>> revisar = g => Seguridad.Revisar(new[] {
+                (Vector3.Zero, new Vector3(0, 0, -10), 4.0),
+                (new Vector3(10, 0, 0), new Vector3(10 + (float)(10 * Math.Sin(g * Math.PI / 180)), 0, -(float)(10 * Math.Cos(g * Math.PI / 180))), 4.0) }, new List<Vector3>());
+            return revisar(40).Count == 1 && revisar(10).Count == 0;
+        });
+        Caso("pin de fijación: agrega el tope y deja libre el orificio", () =>
+        {
+            var g = PinFijacion.Agregar(Ibt.Box(new(-6, -6, 0), new(6, 6, 3)), new(0, 0, 3), -Vector3.UnitZ, 2, 4, 0.2);
+            return g.V.Max(v => v.Z) > 6.5f && g.V.Min(v => (float)Math.Sqrt(v.X * v.X + v.Y * v.Y)) > 0.8f;
+        });
+
+        Caso("scan body: recupera la posición y el eje", () =>
+        {
+            var lib = new TriMesh();
+            for (int k = 0; k <= 20; k++) for (int i = 0; i < 40; i++)
+            {
+                double g = 2 * Math.PI * i / 40, r = i < 8 ? 1.4 : 2;
+                lib.V.Add(new((float)(r * Math.Cos(g)), (float)(r * Math.Sin(g)), k * 0.4f));
+            }
+            var scan = new TriMesh(); var move = new Vector3(10, 5, 3);
+            scan.V.AddRange(lib.V.Select(v => v + move));
+            var pts = new[] { lib.V[0], lib.V[410], lib.V[830] };
+            double err;
+            var t = ScanBody.Registrar(lib, scan, pts, pts.Select(p => p + move + new Vector3(0.1f, 0, 0)).ToList(), out err);
+            double tx, ty; bool inf;
+            ScanBody.Inclinacion(t.Apply(-Vector3.UnitZ) - t.Apply(Vector3.Zero), out tx, out ty, out inf);
+            return Vector3.Distance(t.Apply(Vector3.Zero), move) < 0.15f && err < 0.15 && inf && Math.Abs(tx) < 2 && Math.Abs(ty) < 2;
+        });
+
+        Caso("sugerencia: respeta el nervio y el ancho del diente", () =>
+        {
+            var r = Sugerencia.Medidas(p => 700f, Vector3.Zero, -Vector3.UnitZ, new[] { 3.5, 4.0, 6.0 }, new[] { 8.0, 10.0, 13.0 },
+                new List<(Vector3, Vector3, double)>(), new[] { new Vector3(-5, 0, -14), new Vector3(5, 0, -14) }, 7);
+            return r.Count > 0 && r[0].Diametro == 4.0 && r[0].Largo == 10.0;
+        });
+
         Console.WriteLine((total - fallas) + " de " + total + " pruebas correctas.");
         return fallas == 0 ? 0 : 1;
     }

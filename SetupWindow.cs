@@ -52,7 +52,7 @@ namespace ImplantPlan
         static readonly double[] CompStep = { 0.1, 0.1, 0.1, 1, 1, 1 };
 
         public SetupWindow(OrthoCase ortho, TriMesh boneRef, List<ProjectImage> projectImages, Action changed)
-        {
+        { Escape.Cancela(this, () => busy);
             cs = ortho; bone = boneRef; images = projectImages ?? new List<ProjectImage>(); this.changed = changed;
             InitDrag();
             if (cs.Setup == null) cs.Setup = new SetupData();

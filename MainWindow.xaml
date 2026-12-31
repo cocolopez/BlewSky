@@ -47,6 +47,12 @@
                         <MenuItem Header="Abrir carpeta del proyecto..." Click="OpenDicom_Click"/>
                         <MenuItem Header="Implantes paso a paso..." Click="Guia_Click"/>
                         <MenuItem Header="Pacientes..." Click="Pacientes_Click"/>
+                        <MenuItem Header="Pines de fijación en la guía..." Click="Pines_Click"/>
+                        <MenuItem Header="Sugerir medida para el implante seleccionado..." Click="Sugerir_Click"/>
+                        <MenuItem Header="Colocar implante desde scan body..." Click="ScanBody_Click"/>
+                        <MenuItem Header="Convertir el implante seleccionado en acceso endodóntico..." Click="Endo_Click"/>
+                        <MenuItem Header="Imprimir..." Click="Imprimir_Click"/>
+                        <MenuItem Header="Informe del caso (PDF)..." Click="InformeCaso_Click"/>
                         <MenuItem Header="Usar el implante y manguito actuales como predeterminados" Click="GuardarPreferencias_Click"/>
                         <MenuItem Header="Cargar caso de demostración" Click="Demo_Click"/>
                         <MenuItem Header="Importar TC del modelo con marcadores..." Click="ImpressionCt_Click"/>

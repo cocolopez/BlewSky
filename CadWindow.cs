@@ -172,6 +172,9 @@ namespace ImplantPlan
 
         TriMesh Open()
         {
+            bool fromFile;
+            var own = CasoActual.Elegir(this, out fromFile);
+            if (!fromFile) return own;
             var d = new Microsoft.Win32.OpenFileDialog { Filter = "Mallas (*.stl;*.ply;*.obj)|*.stl;*.ply;*.obj" };
             return d.ShowDialog(this) == true ? ScanReader.Read(d.FileName) : null;
         }

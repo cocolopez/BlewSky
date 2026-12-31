@@ -89,3 +89,23 @@ namespace ImplantPlan
         }
     }
 }
+
+namespace ImplantPlan
+{
+    static class Escape
+    {
+        /// <summary>Esc cancela el cálculo en curso, en las ventanas que bloquean su panel mientras calculan.</summary>
+        public static void Cancela(Window w, Func<bool> busy)
+        {
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+            bool asked = false;
+            timer.Tick += (s, e) => { if (asked && !busy()) { asked = false; Cancelacion.Pedida = false; timer.Stop(); } };
+            w.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Escape || !busy()) return;
+                asked = true; Cancelacion.Pedida = true; timer.Start(); e.Handled = true;
+            };
+            w.Closed += (s, e) => { if (asked) Cancelacion.Pedida = false; timer.Stop(); };
+        }
+    }
+}

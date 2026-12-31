@@ -46,6 +46,11 @@ namespace ImplantPlan
                 {
                     var b = implantes[j];
                     double gap = Distancia(a.Cabeza, a.Apice, b.Cabeza, b.Apice) - (a.Diametro + b.Diametro) / 2;
+                    // ángulo entre los ejes, solo para implantes cercanos (menos de 15 mm entre cabezas)
+                    var u = Vector3.Normalize(a.Apice - a.Cabeza); var w = Vector3.Normalize(b.Apice - b.Cabeza);
+                    double angulo = Math.Acos(Math.Clamp(Vector3.Dot(u, w), -1, 1)) * 180 / Math.PI;
+                    if (angulo > 25 && Vector3.Distance(a.Cabeza, b.Cabeza) < 15)
+                        avisos.Add("Implantes " + (i + 1) + " y " + (j + 1) + ": " + angulo.ToString("0") + "° entre sus ejes (referencia: hasta 25°).");
                     if (gap < 3) avisos.Add("Implantes " + (i + 1) + " y " + (j + 1) + ": a " + gap.ToString("0.0") + " mm entre sí (mínimo 3).");
                 }
             }

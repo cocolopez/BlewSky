@@ -22,7 +22,7 @@ namespace ImplantPlan
         string ImplantTable()
         {
             var plan = BuildPlan();
-            return Table("Implantes", "N.º | Modelo | Diámetro x largo (mm) | Manguito", plan.Implants.Select((i, n) =>
+            return Table("Implantes", "N.º | Modelo | Diámetro x largo (mm) | Manguito", plan.Implants.Where(i => i.Model != ModeloEndo).Select((i, n) =>
                 (n + 1) + " | " + i.Model + " | " + N(i.Dia) + " x " + N(i.Len) + " | " + i.SleeveName));
         }
 
@@ -66,17 +66,38 @@ namespace ImplantPlan
                 (i + 1) + " | " + kinds[u["Kind"].GetValue<int>()] + " | " + N(u["Values"][6].GetValue<double>())));
         }
 
-        void Comunicacion_Click(object sender, RoutedEventArgs e)
+        /// <summary>Medidas cefalométricas: de la ventana abierta o, si no, del trabajo guardado.</summary>
+        string CefaloTexto()
         {
-            if (comWin != null) { comWin.Activate(); return; }
-            comWin = new ComunicacionWindow(() => new Dictionary<string, string>
+            if (craneoWin != null) return craneoWin.Report();
+            if (vol == null || craneoWork == null) return "";
+            try
+            {
+                var hidden = new CraneoWindow(vol);
+                hidden.Restore(craneoWork);
+                var text = hidden.Report();
+                hidden.Close();
+                return text;
+            }
+            catch (Exception ex) { ErrorLog.Add(ex, "Cefalometría en el informe"); return ""; }
+        }
+
+        Dictionary<string, string> CamposInforme()
+        {
+            return new Dictionary<string, string>
             {
                 { "paciente", patient?.Name ?? "" }, { "documento", patient?.Document ?? "" }, { "profesional", patient?.Professional ?? "" },
                 { "consultorio", patient?.Clinic ?? "" }, { "fecha", DateTime.Today.ToString("dd/MM/yyyy") },
                 { "implantes", ImplantTable() }, { "ortodoncia", OrthoTable() }, { "ibt", IbtTable() },
                 { "protesis", DentureTable() }, { "coronas", CadTable() },
-                { "cefalometria", craneoWin == null ? "" : craneoWin.Report() }
-            }, patient?.LogoPath) { Owner = this };
+                { "cefalometria", CefaloTexto() }
+            };
+        }
+
+        void Comunicacion_Click(object sender, RoutedEventArgs e)
+        {
+            if (comWin != null) { comWin.Activate(); return; }
+            comWin = new ComunicacionWindow(CamposInforme, patient?.LogoPath) { Owner = this };
             comWin.Closed += (s, a) => comWin = null;
             comWin.Show();
         }

@@ -118,6 +118,15 @@ namespace ImplantPlan
             p.Children.Add(b);
         }
 
+        /// <summary>Informe en un paso, con la plantilla guardada y la vista de la ventana indicada.</summary>
+        internal void InformeRapido(string path, Window source_)
+        {
+            captures.Clear();
+            try { captures.Add(Capture(source_)); }
+            catch (Exception ex) { ErrorLog.Add(ex, "Captura del informe"); }
+            Report(path);
+        }
+
         static HelixViewport3D Find(DependencyObject o)
         {
             var found = o as HelixViewport3D;
@@ -327,6 +336,9 @@ namespace ImplantPlan
 
         TriMesh Open()
         {
+            bool fromFile;
+            var own = CasoActual.Elegir(this, out fromFile);
+            if (!fromFile) return own;
             var d = new Microsoft.Win32.OpenFileDialog { Filter = "Mallas (*.obj;*.ply;*.stl)|*.obj;*.ply;*.stl" };
             return d.ShowDialog(this) == true ? ScanReader.Read(d.FileName) : null;
         }
