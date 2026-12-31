@@ -36,7 +36,7 @@ namespace ImplantPlan
         {
             int n = fdi % 10;
             float w = (float)width / 2, h = n <= 3 ? 9.5f : 7f, depth = n <= 2 ? 3f : n <= 5 ? 4f : 5f;
-            const int S = 16;
+            const int S = 32;
             float[] zs = { 0, h * 0.35f, h * 0.75f, h }, sx = { 0.7f, 0.97f, 1f, 0.88f }, sy = { 0.75f, 1f, n <= 3 ? 0.6f : 0.95f, n <= 3 ? 0.2f : 0.8f };
             var m = new TriMesh();
             for (int k = 0; k < 4; k++)
@@ -56,14 +56,19 @@ namespace ImplantPlan
             var cusps = n >= 6 ? new[] { new Vector2(.5f, .5f), new Vector2(-.5f, .5f), new Vector2(.5f, -.5f), new Vector2(-.5f, -.5f) } : new[] { new Vector2(0, .55f), new Vector2(0, -.55f) };
             Func<float, float, float> top = (x, y) =>
             {
-                if (n < 3) return h;
+                if (n < 3) return h + 0.12f * (float)Math.Cos(3 * Math.PI * x) * (1 - Math.Abs(y));   // mamelones
                 if (n == 3) return h + 1.2f * Math.Max(0, 1 - Math.Abs(x) * 1.4f) - 0.4f;
-                return h - 1.3f + 1.6f * cusps.Max(c => (float)Math.Exp(-((x - c.X) * (x - c.X) + (y - c.Y) * (y - c.Y)) / 0.12f));
+                float cusp = cusps.Max(c => (float)Math.Exp(-((x - c.X) * (x - c.X) + (y - c.Y) * (y - c.Y)) / 0.12f));
+                // rebordes marginales, surco central y, en molares, surco vestibulolingual
+                float ridge = 0.5f * (float)Math.Exp(-Math.Pow(Math.Abs(x) - 0.82, 2) / 0.015) * Math.Max(0, 1 - y * y);
+                float groove = 0.35f * (float)Math.Exp(-y * y / 0.008);
+                if (n >= 6) groove = Math.Max(groove, 0.3f * (float)Math.Exp(-x * x / 0.008));
+                return h - 1.3f + 1.6f * cusp + ridge - groove;
             };
             float rx = w * sx[3], ry = depth * sy[3];
             for (int i = 0; i < S; i++) { var p = m.V[3 * S + i]; m.V[3 * S + i] = new Vector3(p.X, p.Y, top(p.X / rx, p.Y / ry)); }
             int ring = 3 * S;
-            foreach (float f in new[] { 0.7f, 0.4f })
+            foreach (float f in new[] { 0.85f, 0.7f, 0.55f, 0.4f, 0.2f })
             {
                 int next = m.V.Count;
                 for (int i = 0; i < S; i++) { var p = m.V[3 * S + i]; m.V.Add(new Vector3(p.X * f, p.Y * f, top(p.X * f / rx, p.Y * f / ry))); }

@@ -160,6 +160,7 @@ namespace ImplantPlan
                 Row(Tag("Parte baja como encía (%):"), gumFraction),
                 Row(Tag("Peso de las concavidades:"), concavity),
                 Lbl("Más peso = los bordes siguen mejor los surcos (margen gingival y entre dientes)."),
+                Btn("Marcar dientes automáticamente", AutoMark),
                 segBtn,
                 Lbl("Segmentar vuelve a calcular todo desde las semillas (se pierden las correcciones manuales; se puede deshacer).")));
 
@@ -488,6 +489,22 @@ namespace ImplantPlan
         //  Acciones
         // =====================================================================
         SegParams Params() { return new SegParams { Concavity = Math.Max(1, Num(concavity, 25)) }; }
+
+        /// <summary>Propone los puntos de los dientes; después se corrigen a mano y se segmenta.</summary>
+        void AutoMark()
+        {
+            if (mesh == null || graph == null) return;
+            if (seedVerts.Count > 0) { Say("Ya hay dientes marcados: la marcación automática es para empezar de cero."); return; }
+            var found = AutoSeeds.Find(mesh, Occlusal());
+            foreach (int v in found)
+            {
+                int label = nextLabel++;
+                seedVerts[label] = ToothSegmentation.BrushVertices(graph, v, 0.8).ToArray();
+                teeth.Add(new ToothInfo { Label = label, Fdi = 0 });
+                activeLabel = label;
+            }
+            AfterChange(found.Count + " dientes propuestos. Tocá Segmentar y revisá: fusioná los duplicados y agregá los que falten.");
+        }
 
         async void Segment()
         {

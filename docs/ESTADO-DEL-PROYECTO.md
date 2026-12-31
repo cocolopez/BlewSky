@@ -70,3 +70,7 @@ Subí el `bs.zip` actual y `Plan_etapas_Blewsky.txt` (y este archivo viene dentr
 - M6 cerrado en código: margen automático (propuesta), suavizado y deformación local, conectores ovalados. Queda: probar e imprimir.
 - M7 cerrado en código: orientación de la lateral, pinceles de corrección, puntos arrastrables y análisis de incisivos. Los pinceles actúan sobre cráneo, maxilar y mandíbula, no sobre la vía aérea. Queda: probar con un CBCT real.
 - M8 cerrado en código: textura y color en PLY, vista previa del informe, visor con prótesis, coronas y cráneo, y manual (`docs/MANUAL.md`). Queda: probar en Windows.
+- M3: marcación automática de dientes (propuesta). Falta validarla y ajustarla con escaneos reales.
+- M5: anatomía genérica con cúspides, surcos, rebordes y mamelones. No reemplaza una biblioteca anatómica.
+- M1 (pruebas automáticas en el build) sigue pendiente. El build compila.
+- M1: hay pruebas automáticas del cálculo en `tests/`, que corren al publicar en GitHub Actions. Pendiente: pruebas de las ventanas (manuales) y unificar deshacer, progreso y cancelar.

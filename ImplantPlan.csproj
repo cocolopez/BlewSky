@@ -34,6 +34,15 @@
     <PackageReference Include="PDFsharp-wpf" Version="6.1.1" />
   </ItemGroup>
 
+  <!-- la carpeta tests es un proyecto aparte -->
+  <ItemGroup>
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+  <!-- en GitHub Actions, si falla una prueba no se publica -->
+  <Target Name="CorrerPruebas" BeforeTargets="Publish" Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <Exec Command="dotnet run --project &quot;$(MSBuildProjectDirectory)\tests\Tests.csproj&quot; -c Release" />
+  </Target>
   <!-- ffmpeg para los videos: solo en el build de GitHub Actions, se copia junto al programa -->
   <Target Name="IncluirFfmpeg" AfterTargets="Publish" Condition="'$(GITHUB_ACTIONS)' == 'true'">
     <Exec Command="choco install ffmpeg -y --no-progress" />
