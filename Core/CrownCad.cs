@@ -52,6 +52,59 @@ namespace ImplantPlan
             return best;
         }
 
+        /// <summary>
+        /// Margen propuesto a partir de un punto sobre el muñón: en cada dirección, la concavidad más marcada debajo del punto.
+        /// Es una propuesta para revisar. Devuelve null si no encuentra la línea en la mayoría de las direcciones.
+        /// </summary>
+        public static List<Vector3> AutoMargin(TriMesh m, Vector3 top, Vector3 axis, int count = 24, float radius = 7)
+        {
+            var z = Vector3.Normalize(axis);
+            var x = Vector3.Normalize(Vector3.Cross(z, Math.Abs(z.X) < 0.9f ? Vector3.UnitX : Vector3.UnitY)); var y = Vector3.Cross(z, x);
+            int[] start, nb;
+            MeshOps.Adjacency(m, out start, out nb);
+            var normals = Surface(m);
+            var best = new Vector3[count]; var score = new float[count];
+            for (int v = 0; v < m.V.Count; v++)
+            {
+                var d = m.V[v] - top;
+                float h = Vector3.Dot(d, z), rx = Vector3.Dot(d, x), ry = Vector3.Dot(d, y), r = (float)Math.Sqrt(rx * rx + ry * ry);
+                if (h > 1 || h < -12 || r < 1.5f || r > radius || start[v + 1] == start[v]) continue;
+                var mean = Vector3.Zero; float len = 0;
+                for (int k = start[v]; k < start[v + 1]; k++) { mean += m.V[nb[k]]; len += Vector3.Distance(m.V[nb[k]], m.V[v]); }
+                int n = start[v + 1] - start[v];
+                // positivo = cóncavo (los vecinos quedan por encima de la superficie)
+                float c = Vector3.Dot(mean / n - m.V[v], normals[v].N) / Math.Max(1e-4f, len / n);
+                int bin = (int)((Math.Atan2(ry, rx) + Math.PI) / (2 * Math.PI) * count) % count;
+                float value = c - r * 0.005f;        // entre iguales, el más cercano al muñón
+                if (c > 0.04f && value > score[bin]) { score[bin] = value; best[bin] = m.V[v]; }
+            }
+            var found = Enumerable.Range(0, count).Where(i => score[i] > 0).ToList();
+            if (found.Count < count * 3 / 4) return null;
+            // descarta los puntos que se alejan del radio típico
+            Func<Vector3, float> rad = p => { var d = p - top; return (d - z * Vector3.Dot(d, z)).Length(); };
+            float median = found.Select(i => rad(best[i])).OrderBy(r => r).ElementAt(found.Count / 2);
+            return found.Where(i => Math.Abs(rad(best[i]) - median) < 1.5f).Select(i => best[i]).ToList();
+        }
+
+        /// <summary>Suaviza la superficie alrededor de un punto.</summary>
+        public static void Smooth(TriMesh m, Vector3 at, float radius, int iterations = 5)
+        {
+            int[] start, nb;
+            MeshOps.Adjacency(m, out start, out nb);
+            var near = Enumerable.Range(0, m.V.Count).Where(i => Vector3.Distance(m.V[i], at) < radius && start[i + 1] > start[i]).ToList();
+            for (int it = 0; it < iterations; it++)
+            {
+                var moved = near.Select(i =>
+                {
+                    var mean = Vector3.Zero;
+                    for (int k = start[i]; k < start[i + 1]; k++) mean += m.V[nb[k]];
+                    float w = 0.5f * (1 - Vector3.Distance(m.V[i], at) / radius);
+                    return Vector3.Lerp(m.V[i], mean / (start[i + 1] - start[i]), Math.Max(0, w));
+                }).ToList();
+                for (int k = 0; k < near.Count; k++) m.V[near[k]] = moved[k];
+            }
+        }
+
         static void Frame(CrownUnit u, out Vector3 c, out Vector3 x, out Vector3 y, out Vector3 z)
         {
             z = Vector3.Normalize(u.Axis); c = Mean(u.Points);
@@ -179,6 +232,17 @@ namespace ImplantPlan
             }
         }
 
+        /// <summary>Hunde la corona donde penetra a un vecino o antagonista, dejando 'clearance' mm. Devuelve los vértices movidos.</summary>
+        public static int Relieve(TriMesh crown, IList<(Vector3 P, Vector3 N)> others, float clearance = 0)
+        {
+            var d = Distances(crown, others);
+            var normals = Surface(crown);
+            int moved = 0;
+            for (int i = 0; i < crown.V.Count; i++)
+                if (d[i] < clearance && d[i] > -1.5f) { crown.V[i] -= normals[i].N * (clearance - d[i]); moved++; }
+            return moved;
+        }
+
         /// <summary>Puntos de una malla con su normal, para medir contactos.</summary>
         public static List<(Vector3 P, Vector3 N)> Surface(TriMesh m)
         {
@@ -256,7 +320,16 @@ namespace ImplantPlan
             {
                 Vector3 a = Mid(units[i]), b = Mid(units[i + 1]);
                 float r = (float)Math.Sqrt(p.Connector / Math.PI);
-                add.Add(Revolve(a, b - a, r, r, Vector3.Distance(a, b)));
+                var link = Revolve(a, b - a, r, r, Vector3.Distance(a, b));
+                // sección ovalada, más alta que ancha, con la misma área
+                var dir = Vector3.Normalize(b - a); var high = Vector3.Normalize(units[i].Axis - dir * Vector3.Dot(units[i].Axis, dir));
+                var wide = Vector3.Cross(dir, high);
+                for (int k = 0; k < link.V.Count; k++)
+                {
+                    var rel = link.V[k] - a;
+                    link.V[k] = a + dir * Vector3.Dot(rel, dir) + high * (Vector3.Dot(rel, high) * 1.25f) + wide * (Vector3.Dot(rel, wide) / 1.25f);
+                }
+                add.Add(link);
             }
             return MeshOps.BooleanMany(add, sub, p.Voxel);
         }

@@ -25,6 +25,7 @@ namespace ImplantPlan
         {
             public List<int[]> Seeds { get; set; } = new List<int[]>();     // x, y, z, etiqueta (0 = vía aérea)
             public List<int[]> Cuts { get; set; } = new List<int[]>();
+            public List<int[]> Paint { get; set; } = new List<int[]>();     // x, y, z, etiqueta
             public Dictionary<string, double[]> Points { get; set; } = new Dictionary<string, double[]>();   // píxeles de la lateral
             public double MmPerPixel { get; set; }
             public string Image { get; set; }                                // lateral importada (base64)
@@ -46,6 +47,8 @@ namespace ImplantPlan
         AirwayResult air;
         double pixel = 1;        // mm por píxel de lo que se muestra
         bool busy;
+        string dragged;
+        Point stroke;
 
         public CraneoWindow(Volume volume)
         {
@@ -54,11 +57,17 @@ namespace ImplantPlan
             Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x1A, 0x2B));
             var side = new StackPanel { Width = 280, Margin = new Thickness(8) };
             foreach (var s in new[] { "Corte axial", "Corte sagital", "Lateral de cráneo" }) mode.Items.Add(s);
-            foreach (var s in new[] { "Semilla de vía aérea", "Semilla de cráneo", "Semilla de maxilar", "Semilla de mandíbula", "Corte (ATM o contacto dental)" }) tool.Items.Add(s);
+            foreach (var s in new[] { "Semilla de vía aérea", "Semilla de cráneo", "Semilla de maxilar", "Semilla de mandíbula", "Corte (ATM o contacto dental)", "Pincel: es cráneo", "Pincel: es maxilar", "Pincel: es mandíbula" }) tool.Items.Add(s);
             foreach (var s in Craneo.Points) point.Items.Add(s);
             mode.SelectedIndex = tool.SelectedIndex = point.SelectedIndex = 0;
             side.Children.Add(mode); side.Children.Add(slice); side.Children.Add(Label("En los cortes, el clic pone:")); side.Children.Add(tool);
-            Add(side, "Borrar semillas y cortes", () => { st.Seeds.Clear(); st.Cuts.Clear(); Show2D(); });
+            Add(side, "Borrar semillas y cortes", () => { st.Seeds.Clear(); st.Cuts.Clear(); st.Paint.Clear(); Show2D(); });
+            Add(side, "Deshacer último corte o pincelada", () =>
+            {
+                var last = tool.SelectedIndex > 4 ? st.Paint : st.Cuts;
+                if (last.Count > 0) last.RemoveAt(last.Count - 1);
+                Show2D();
+            });
             Field(side, "airHi", "Aire: umbral máximo (HU)", "-400");
             Field(side, "zMin", "Vía aérea: corte inferior", "0"); Field(side, "zMax", "Vía aérea: corte superior", (vol.D - 1).ToString());
             Add(side, "Segmentar vía aérea", SegmentAirway);
@@ -66,6 +75,7 @@ namespace ImplantPlan
             Add(side, "Separar cráneo / maxilar / mandíbula", SegmentBone);
             side.Children.Add(Label("En la lateral, el clic marca:")); side.Children.Add(point);
             Add(side, "Importar lateral (imagen)...", Import);
+            Field(side, "pitch", "Orientar lateral: cabeceo, °", "0"); Field(side, "roll", "Orientar lateral: inclinación, °", "0"); Field(side, "yaw", "Orientar lateral: giro, °", "0");
             Add(side, "Generar lateral desde el CBCT", () => { st.Image = null; st.Points.Clear(); st.MmPerPixel = 0; mode.SelectedIndex = 2; Show2D(); });
             Field(side, "ruler", "Calibrar imagen importada: mm entre S y N", "70");
             Add(side, "Calibrar con S y N", () =>
@@ -89,7 +99,26 @@ namespace ImplantPlan
             mode.SelectionChanged += (s, e) => Show2D();
             slice.ValueChanged += (s, e) => Show2D();
             point.SelectionChanged += (s, e) => Show2D();
-            canvas.MouseLeftButtonDown += (s, e) => Click(e.GetPosition(canvas));
+            canvas.MouseLeftButtonDown += (s, e) =>
+            {
+                var at = e.GetPosition(canvas); stroke = at;
+                // un punto ya marcado se arrastra
+                if (mode.SelectedIndex == 2)
+                    dragged = st.Points.Where(q => Math.Abs(q.Value[0] - at.X) < 7 && Math.Abs(q.Value[1] - at.Y) < 7).Select(q => q.Key).FirstOrDefault();
+                if (dragged == null) Click(at); else canvas.CaptureMouse();
+            };
+            canvas.MouseMove += (s, e) =>
+            {
+                if (dragged == null && e.LeftButton == System.Windows.Input.MouseButtonState.Pressed && mode.SelectedIndex < 2 && tool.SelectedIndex >= 4)
+                {
+                    var now = e.GetPosition(canvas);
+                    if ((now - stroke).Length * pixel > 1.5) { stroke = now; Click(now); }
+                    return;
+                }
+                if (dragged == null) return;
+                var at = e.GetPosition(canvas); st.Points[dragged] = new[] { at.X, at.Y }; Show2D();
+            };
+            canvas.MouseLeftButtonUp += (s, e) => { if (dragged == null) return; dragged = null; canvas.ReleaseMouseCapture(); msg.Text = Report(); };
             Show2D();
         }
 
@@ -121,6 +150,7 @@ namespace ImplantPlan
             double wmm = m == 0 ? vol.W * vol.Sx : vol.H * vol.Sy, hmm = m == 0 ? vol.H * vol.Sy : vol.D * vol.Sz;
             int w = (int)(wmm / pixel), h = (int)(hmm / pixel);
             var data = new byte[w * h];
+            var turn = Craneo.Turn(Num("pitch"), Num("roll"), Num("yaw"));
             slice.Maximum = m == 0 ? vol.D - 1 : vol.W - 1;
             int at = (int)Math.Min(slice.Value, slice.Maximum);
             Parallel.For(0, h, y =>
@@ -136,7 +166,7 @@ namespace ImplantPlan
                         else
                         {
                             double sum = 0;
-                            for (int i = 0; i < vol.W; i++) sum += Math.Max(-1000, (int)vol.Data[i + vol.W * (j + vol.H * k)]);
+                            for (int i = 0; i < vol.W; i++) sum += Math.Max(-1000, (int)Craneo.Sample(vol, turn, i * vol.Sx, x * pixel, (h - 1 - y) * pixel));
                             data[x + w * y] = (byte)Math.Max(0, Math.Min(255, (sum / vol.W + 1000) * 255 / 1500));
                         }
                     }
@@ -192,6 +222,7 @@ namespace ImplantPlan
             int z = m == 0 ? at : (int)((h - p.Y) * pixel / vol.Sz);
             x = Math.Max(0, Math.Min(vol.W - 1, x)); y = Math.Max(0, Math.Min(vol.H - 1, y)); z = Math.Max(0, Math.Min(vol.D - 1, z));
             if (tool.SelectedIndex == 4) st.Cuts.Add(new[] { x, y, z });
+            else if (tool.SelectedIndex > 4) st.Paint.Add(new[] { x, y, z, tool.SelectedIndex - 4 });
             else st.Seeds.Add(new[] { x, y, z, tool.SelectedIndex });
             Show2D();
         }
@@ -215,6 +246,7 @@ namespace ImplantPlan
 
         async void SegmentBone()
         {
+            var paint = st.Paint.Select(q => (q[0], q[1], q[2], q[3])).ToList();
             var seeds = st.Seeds.Where(s => s[3] > 0).Select(s => (s[0], s[1], s[2], s[3])).ToList();
             if (seeds.Count == 0) { msg.Text = "Poné semillas en cráneo, maxilar y mandíbula."; return; }
             double lo = Num("bone"), radius = Num("cut"); var cuts = st.Cuts.Select(c => (c[0], c[1], c[2])).ToList();
@@ -224,6 +256,7 @@ namespace ImplantPlan
                 var found = await Task.Run(() =>
                 {
                     var g = Craneo.Grow(vol, lo, short.MaxValue, seeds, cuts, radius, 0, vol.D - 1);
+                    Craneo.Paint(g, paint, radius);
                     return new[] { "craneo", "maxilar", "mandibula" }.Select((n, i) => (n, Craneo.Mesh(g, i + 1))).Where(r => r.Item2.T.Count > 0).ToList();
                 });
                 foreach (var r in found) meshes[r.n] = r.Item2;

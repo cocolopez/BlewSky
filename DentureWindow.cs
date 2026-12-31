@@ -32,6 +32,8 @@ namespace ImplantPlan
             thick = new TextBox { Text = "2" }, dx = new TextBox { Text = "0" }, dy = new TextBox { Text = "0" }, dz = new TextBox { Text = "0" }, rot = new TextBox { Text = "0" };
         readonly TextBlock msg = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.White };
         bool busy;
+        readonly TextBox midline = new TextBox { Text = "0" };
+        List<NVec> dragList; int dragAt = -1;
 
         public DentureWindow()
         {
@@ -48,6 +50,7 @@ namespace ImplantPlan
             Add(side, "2. Marcar curva de arco", () => Pick(arch, "Shift + clic sobre la cresta, de la derecha a la izquierda del paciente."));
             Add(side, "3. Marcar límite periférico", () => Pick(border, "Shift + clic alrededor de la zona de la base, en orden."));
             Field(side, "Tamaño de los dientes (escala)", size); Field(side, "Curva de Spee, mm", spee); Field(side, "Curva de Wilson, °", wilson);
+            Field(side, "Correr la línea media, mm", midline);
             Add(side, "Enfilar automáticamente", Arrange);
             Add(side, "Biblioteca de dientes (carpeta con 11.stl...)", Library);
             Add(side, "Ajustar al antagonista", () =>
@@ -87,6 +90,20 @@ namespace ImplantPlan
             DockPanel.SetDock(scroll, Dock.Left); root.Children.Add(scroll);
             view.Children.Add(new DefaultLights()); view.Children.Add(scene);
             view.PreviewMouseLeftButtonDown += Click;
+            view.PreviewMouseMove += (s, e) =>
+            {
+                if (dragAt < 0) return;
+                var hit = Viewport3DHelper.FindNearestPoint(view.Viewport, e.GetPosition(view));
+                if (hit == null) return;
+                var p = new NVec((float)hit.Value.X, (float)hit.Value.Y, (float)hit.Value.Z);
+                if (NVec.Distance(p, dragList[dragAt]) > 0.8f) { dragList[dragAt] = p; Reset(); Draw(); }
+            };
+            view.PreviewMouseLeftButtonUp += (s, e) =>
+            {
+                if (dragAt < 0) return;
+                dragAt = -1; view.ReleaseMouseCapture(); e.Handled = true;
+                msg.Text = "Punto movido. Volvé a enfilar o generar para aplicarlo.";
+            };
             root.Children.Add(view);
             Content = root;
         }
@@ -133,7 +150,7 @@ namespace ImplantPlan
             public string[] Values { get; set; } public bool[] Checks { get; set; }
         }
 
-        TextBox[] Boxes() { return new[] { planeHeight, size, spee, wilson, thick }; }
+        TextBox[] Boxes() { return new[] { planeHeight, size, spee, wilson, thick, midline }; }
         CheckBox[] Boxes2() { return new[] { upper, mono, useOld }; }
         static List<float[]> Pack(List<NVec> l) { return l.Select(p => new[] { p.X, p.Y, p.Z }).ToList(); }
         static void Unpack(List<float[]> from, List<NVec> to) { to.Clear(); if (from != null) to.AddRange(from.Select(p => new NVec(p[0], p[1], p[2]))); }
@@ -183,7 +200,7 @@ namespace ImplantPlan
             Func<string, TriMesh> read = key => { string s; return w.Meshes.TryGetValue(key, out s) ? Decode(s) : null; };
             ridge = read("ridge"); rim = read("rim"); old = read("old"); antagonist = read("antagonist");
             Unpack(w.Plane, plane); Unpack(w.Arch, arch); Unpack(w.Border, border);
-            var values = Boxes(); for (int i = 0; i < values.Length; i++) values[i].Text = w.Values[i];
+            var values = Boxes(); for (int i = 0; i < Math.Min(values.Length, w.Values.Length); i++) values[i].Text = w.Values[i];
             var checks = Boxes2(); for (int i = 0; i < checks.Length; i++) checks[i].IsChecked = w.Checks[i];
             teeth = new List<DentureTooth>(); list.Items.Clear(); Reset(); picking = null;
             if (ridge != null && w.Adjust.Count > 0)
@@ -221,6 +238,16 @@ namespace ImplantPlan
 
         void Click(object sender, MouseButtonEventArgs e)
         {
+            if (Keyboard.Modifiers == ModifierKeys.None)
+            {
+                // arrastrar un punto ya marcado
+                var at = e.GetPosition(view);
+                foreach (var list3 in new[] { plane, arch, border })
+                    for (int i = 0; i < list3.Count; i++)
+                        if ((Viewport3DHelper.Point3DtoPoint2D(view.Viewport, new Point3D(list3[i].X, list3[i].Y, list3[i].Z)) - at).Length < 8)
+                        { dragList = list3; dragAt = i; view.CaptureMouse(); e.Handled = true; return; }
+                return;
+            }
             if (picking == null || (Keyboard.Modifiers & ModifierKeys.Shift) == 0) return;
             var p = Viewport3DHelper.FindNearestPoint(view.Viewport, e.GetPosition(view));
             e.Handled = true;
@@ -245,7 +272,7 @@ namespace ImplantPlan
         {
             var up = Up();
             if (arch.Count < 3) { msg.Text = "Marcá al menos 3 puntos de la curva de arco."; return; }
-            teeth = Denture.Setup(arch, plane[0] + up * (float)Num(planeHeight), up, upper.IsChecked == true, Math.Max(0.5, Num(size)), Num(spee), Num(wilson), ReadLibrary());
+            teeth = Denture.Setup(arch, plane[0] + up * (float)Num(planeHeight), up, upper.IsChecked == true, Math.Max(0.5, Num(size)), Num(spee), Num(wilson), ReadLibrary(), Num(midline));
             list.Items.Clear();
             foreach (var t in teeth) list.Items.Add(t.Fdi);
             Reset(); Draw();

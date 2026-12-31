@@ -95,13 +95,13 @@ namespace ImplantPlan
         /// Enfilado de 14 dientes sobre la curva (puntos de derecha a izquierda del paciente). La línea media es la mitad de la curva.
         /// up apunta del reborde hacia la cara oclusal; spee en mm (en el molar), wilson en grados.
         /// </summary>
-        public static List<DentureTooth> Setup(IList<Vector3> arch, Vector3 planePoint, Vector3 up, bool upper, double scale, double spee, double wilson, IDictionary<int, TriMesh> library = null)
+        public static List<DentureTooth> Setup(IList<Vector3> arch, Vector3 planePoint, Vector3 up, bool upper, double scale, double spee, double wilson, IDictionary<int, TriMesh> library = null, double midlineShift = 0)
         {
             up = Vector3.Normalize(up);
             var line = Spline(arch.Select(p => p - up * Vector3.Dot(p - planePoint, up)).ToList());
             var len = new float[line.Count];
             for (int i = 1; i < line.Count; i++) len[i] = len[i - 1] + Vector3.Distance(line[i - 1], line[i]);
-            float mid = len[line.Count - 1] / 2;
+            float mid = len[line.Count - 1] / 2 + (float)midlineShift;
             var center = line.Aggregate(Vector3.Zero, (s, p) => s + p) / line.Count;
             var widths = (double[])(upper ? Upper : Lower).Clone();
             // con biblioteca, el ancho de cada pieza sale de su STL (eje X)
@@ -241,8 +241,8 @@ namespace ImplantPlan
         }
 
         /// <summary>
-        /// Balance simplificado: la mandíbula se traslada (protrusiva y lateralidades) bajando según la guía condílea,
-        /// y se acortan los dientes que interfieren. No simula rotaciones como un articulador.
+        /// Balance simplificado: la mandíbula se mueve con el articulador promedio (protrusiva y lateralidades)
+        /// y se acortan los dientes que interfieren. Las medidas del articulador no son las del paciente.
         /// </summary>
         public static string Balance(IList<DentureTooth> teeth, TriMesh antagonist, Vector3 up, bool upper, double condylarDeg, double travel)
         {
@@ -250,10 +250,12 @@ namespace ImplantPlan
             var center = teeth.Aggregate(Vector3.Zero, (s, t) => s + t.Pos) / teeth.Count;
             Func<Func<int, bool>, Vector3> mean = sel => { var l = teeth.Where(t => sel(t.Fdi)).ToList(); return l.Count == 0 ? center : l.Aggregate(Vector3.Zero, (s, t) => s + t.Pos) / l.Count; };
             var forward = mean(f => f % 10 == 1) - center; forward = Vector3.Normalize(forward - up * Vector3.Dot(forward, up));
-            var right = mean(f => f / 10 == 1 || f / 10 == 4) - mean(f => f / 10 == 2 || f / 10 == 3); right = Vector3.Normalize(right - up * Vector3.Dot(right, up));
-            float tan = (float)Math.Tan(condylarDeg * Math.PI / 180);
+            // eje de bisagra promedio: 70 mm detrás de los dientes y 35 mm hacia el maxilar
+            var maxillaUp = upper ? -up : up;
+            var frame = new OcclusalFrame { Up = maxillaUp, Anterior = forward, Center = center - forward * 70 + maxillaUp * 35 };
+            var prm = new ArticulatorParams { CondylarAngleDeg = condylarDeg };
             var names = new[] { "protrusiva", "lateralidad derecha", "lateralidad izquierda" };
-            var dirs = new[] { forward, right, -right };
+            var kinds = new[] { Excursion.Protrusiva, Excursion.LateralDerecha, Excursion.LateralIzquierda };
             var report = new List<string>(); var trim = new Dictionary<int, float>();
             var points = teeth.ToDictionary(t => t.Fdi, t => t.Posed().V.Where(v => Vector3.Dot(v - t.Pos - t.Z * t.Dz, t.Z) > 5f).ToList());
             for (int m = 0; m < 3; m++)
@@ -262,8 +264,10 @@ namespace ImplantPlan
                 for (int step = 1; step <= 4; step++)
                 {
                     float d = (float)travel * step / 4;
-                    var disp = (upper ? dirs[m] : -dirs[m]) * d + up * (d * tan);
-                    var moved = antagonist.V.Select(v => v + disp).ToList();
+                    var motion = Articulator.MandibleMotion(frame, prm, kinds[m], d);
+                    Matrix4x4 inverse;
+                    if (!upper && Matrix4x4.Invert(motion, out inverse)) motion = inverse;   // se mueve la prótesis: equivale a mover al revés el antagonista
+                    var moved = antagonist.V.Select(v => Vector3.Transform(v, motion)).ToList();
                     foreach (var t in teeth)
                     {
                         float worst = 0;
@@ -296,6 +300,10 @@ namespace ImplantPlan
                 float w = (float)t.Width * 0.5f;
                 var wax = Wax(w, 3f, -drop - 0.5f);
                 add.Add(new DentureTooth { Pos = neck, X = t.X, Y = t.Y, Z = t.Z, Model = wax }.Posed());
+                // eminencia radicular: relieve vestibular de la encía bajo cada diente
+                int kind = t.Fdi % 10;
+                if (drop > 1.5f)
+                    add.Add(new DentureTooth { Pos = neck + t.Y * 1.6f - t.Z * 2.5f, X = t.X, Y = t.Y, Z = t.Z, Model = Wax(w * (kind == 3 ? 0.55f : 0.4f), kind == 3 ? 1.9f : 1.4f, -drop + 2f) }.Posed());
             }
             if (monolithic)
             {

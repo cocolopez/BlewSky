@@ -30,6 +30,9 @@ namespace ImplantPlan
         List<BracketType> library = new List<BracketType>();
         string libraryDir = "";
         SetupEngine engine; TriMesh tray; bool busy;
+        readonly CheckBox undercuts = new CheckBox { Content = "Mostrar retenciones y eje de retiro", Foreground = Brushes.White };
+        readonly TextBox windowsAt = new TextBox();
+        readonly CheckBox reinforce = new CheckBox { Content = "Refuerzo oclusal", Foreground = Brushes.White };
 
         List<BracketPlacement> Data { get { return cs.Setup.Brackets; } }
 
@@ -57,6 +60,10 @@ namespace ImplantPlan
             Field(side, "Holgura, mm", gap); Field(side, "Espesor, mm", thick); Field(side, "Alivio en encía (desde el margen), mm", relief);
             Field(side, "Dividir después de (FDI, ej. 13,23)", cuts);
             Field(side, "Inclinar eje de retiro hacia adelante, °", tiltAp); Field(side, "Inclinar eje de retiro al costado, °", tiltLat);
+            side.Children.Add(undercuts); undercuts.Checked += (s, e) => Draw(); undercuts.Unchecked += (s, e) => Draw();
+            tiltAp.TextChanged += (s, e) => Draw(); tiltLat.TextChanged += (s, e) => Draw();
+            Field(side, "Ventanas oclusales en (FDI, ej. 16,26)", windowsAt);
+            side.Children.Add(reinforce);
             AddButton(side, "Generar cubeta", MakeTray);
             AddButton(side, "Exportar STL...", Export);
             side.Children.Add(msg);
@@ -166,7 +173,32 @@ namespace ImplantPlan
             if (engine == null) return;
             var group = new Model3DGroup();
             group.Children.Add(Model(engine.Gum, Color.FromRgb(214, 138, 140)));
-            foreach (var t in engine.Teeth) group.Children.Add(Model(t.Solid, Color.FromRgb(235, 228, 210)));
+            var axis = RemovalAxis();
+            foreach (var t in engine.Teeth)
+            {
+                if (undercuts.IsChecked != true) { group.Children.Add(Model(t.Solid, Color.FromRgb(235, 228, 210))); continue; }
+                var free = new TriMesh(); var under = new TriMesh();
+                free.V.AddRange(t.Solid.V); under.V.AddRange(t.Solid.V);
+                for (int i = 0; i + 2 < t.Solid.T.Count; i += 3)
+                {
+                    NVec p = t.Solid.V[t.Solid.T[i]], q = t.Solid.V[t.Solid.T[i + 1]], r = t.Solid.V[t.Solid.T[i + 2]];
+                    // solo la corona, por encima del margen
+                    bool red = NVec.Dot(p - t.MarginCenter, t.Frame.Long) > 0.3f && NVec.Dot(NVec.Normalize(NVec.Cross(q - p, r - p)), axis) < -0.05f;
+                    var target = red ? under : free;
+                    target.T.Add(t.Solid.T[i]); target.T.Add(t.Solid.T[i + 1]); target.T.Add(t.Solid.T[i + 2]);
+                }
+                group.Children.Add(Model(free, Color.FromRgb(235, 228, 210)));
+                if (under.T.Count > 0) group.Children.Add(Model(under, Colors.Red));
+            }
+            if (undercuts.IsChecked == true && engine.Teeth.Count > 0)
+            {
+                var c = engine.Teeth.Aggregate(NVec.Zero, (s, t) => s + t.Frame.Center) / engine.Teeth.Count;
+                for (int k = 0; k <= 25; k++)
+                {
+                    var at = c + axis * k;
+                    group.Children.Add(Model(Ibt.Box(at - new NVec(k > 21 ? (26 - k) * 0.35f : 0.35f), at + new NVec(k > 21 ? (26 - k) * 0.35f : 0.35f)), Colors.Cyan));
+                }
+            }
             foreach (var m in Brackets()) group.Children.Add(Model(m, Color.FromRgb(150, 165, 185)));
             if (tray != null) group.Children.Add(Model(tray, Color.FromArgb(110, 90, 170, 255)));
             scene.Content = group;
@@ -185,6 +217,15 @@ namespace ImplantPlan
             view.ZoomExtents();
         }
 
+        /// <summary>La perpendicular al plano oclusal, inclinada a mano.</summary>
+        NVec RemovalAxis()
+        {
+            var front = NVec.Normalize(engine.Frame.Anterior);
+            var sideways = NVec.Normalize(NVec.Cross(engine.Occlusal, front));
+            Func<TextBox, float> slope = b => (float)Math.Tan(Math.Max(-45, Math.Min(45, Num(b))) * Math.PI / 180);
+            return NVec.Normalize(NVec.Normalize(engine.Occlusal) + front * slope(tiltAp) + sideways * slope(tiltLat));
+        }
+
         async void MakeTray()
         {
             if (engine == null || Data.Count == 0) { msg.Text = "Cargá los dientes y colocá brackets."; return; }
@@ -192,13 +233,11 @@ namespace ImplantPlan
             var teeth = engine.Teeth.Where(t => Data.Any(p => p.Fdi == t.Fdi)).ToList();
             var cut = cuts.Text.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(s => { int n; return int.TryParse(s, out n) ? n : 0; }).ToList();
             double g = Num(gap), th = Math.Max(0.6, Num(thick)), rel = Num(relief);
-            // eje de retiro: la perpendicular al plano oclusal, inclinada a mano
-            var front = NVec.Normalize(engine.Frame.Anterior);
-            var sideways = NVec.Normalize(NVec.Cross(engine.Occlusal, front));
-            Func<TextBox, float> slope = b => (float)Math.Tan(Math.Max(-45, Math.Min(45, Num(b))) * Math.PI / 180);
-            var axis = NVec.Normalize(NVec.Normalize(engine.Occlusal) + front * slope(tiltAp) + sideways * slope(tiltLat));
+            var axis = RemovalAxis();
+            var open = windowsAt.Text.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(s => { int n; return int.TryParse(s, out n) ? n : 0; }).ToList();
+            bool rib = reinforce.IsChecked == true;
             busy = true; msg.Text = "Generando la cubeta, puede tardar...";
-            try { tray = await Task.Run(() => Ibt.Tray(teeth, br, g, th, rel, cut, axis)); Draw(); msg.Text = "Cubeta lista."; }
+            try { tray = await Task.Run(() => Ibt.OpenWindows(Ibt.Tray(teeth, br, g, th, rel, cut, axis, reinforce: rib), teeth, open, axis)); Draw(); msg.Text = "Cubeta lista."; }
             catch (Exception ex) { ErrorLog.Add(ex, "IBT: cubeta"); msg.Text = ex.Message; }
             busy = false;
         }

@@ -61,4 +61,12 @@ Subí el `bs.zip` actual y `Plan_etapas_Blewsky.txt` (y este archivo viene dentr
 
 ## Plan de mejoras
 - M1 (estabilidad y pruebas): SALTEADA a pedido; pendiente completa.
-- M2: hecho importar CSV de implantes, pieza de prueba de ajuste, registro de verificación de medidas y resumen de contactos en férulas. Pendiente: cargar datos de fabricante verificados (CSV), imprimir y validar guía y férula, y mejorar la articulación de la férula.
+- M2: hecho importar CSV de implantes, pieza de prueba de ajuste, registro de verificación de medidas y resumen de contactos en férulas. Pendiente: cargar datos de fabricante verificados (CSV), imprimir y validar guía y férula, . La articulación ya analiza todas las excursiones.
+- M3: hecho vista previa en vivo del gizmo, comparación antes/después y diseño directo de alineadores. Corrección de segmentación: limpieza de bordes e islas y atajos. Pendiente: detección automática de dientes más precisa; imprimir un caso completo.
+- M4: hecho eje de retiro y retenciones visibles en 3D, y ventanas en la cubeta. Pendiente: biblioteca de brackets con prescripción completa (requiere datos del fabricante), base adaptada al diente, refuerzos e imprimir una cubeta.
+- M5: hecho balance con el articulador (rotaciones promedio), puntos arrastrables, línea media y eminencias radiculares. Pendiente: dientes con anatomía detallada (cargar una biblioteca STL propia o con licencia libre) e imprimir una prótesis de prueba.
+- Cerrado después: M4 base de resina adaptada y refuerzo; M6 ajuste automático de contactos; M7 puntos arrastrables y SNPg.
+- Pendiente de programar: M3 detección automática más precisa; M5 anatomía detallada; M6 margen automático, deformación libre y conectores anatómicos; M7 orientar el volumen, pincel de corrección y más análisis; M8 textura PLY, diseño de informe con vista previa, visor con todos los módulos y manual.
+- M6 cerrado en código: margen automático (propuesta), suavizado y deformación local, conectores ovalados. Queda: probar e imprimir.
+- M7 cerrado en código: orientación de la lateral, pinceles de corrección, puntos arrastrables y análisis de incisivos. Los pinceles actúan sobre cráneo, maxilar y mandíbula, no sobre la vía aérea. Queda: probar con un CBCT real.
+- M8 cerrado en código: textura y color en PLY, vista previa del informe, visor con prótesis, coronas y cráneo, y manual (`docs/MANUAL.md`). Queda: probar en Windows.

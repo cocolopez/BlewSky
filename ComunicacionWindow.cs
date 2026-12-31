@@ -62,7 +62,13 @@ namespace ImplantPlan
                 : "# Informe de planificación\nPaciente | {paciente}\nDocumento | {documento}\nProfesional | {profesional}\nFecha | {fecha}\n\n{implantes}\n{ortodoncia}\n{ibt}\n{protesis}\n{coronas}\n{cefalometria}\n\nBlewsky no es un dispositivo médico certificado: verificar toda la planificación.";
             side.Children.Add(template);
             Add(side, "Guardar plantilla", () => { Directory.CreateDirectory(dataDir); File.WriteAllText(templatePath, template.Text); msg.Text = "Plantilla guardada."; });
-            Add(side, "Generar informe PDF...", Report);
+            Add(side, "Vista previa del informe", () =>
+            {
+                var temp = Path.Combine(Path.GetTempPath(), "blewsky_vista_previa_" + DateTime.Now.Ticks + ".pdf");
+                Report(temp);
+                Process.Start(new ProcessStartInfo(temp) { UseShellExecute = true });
+            });
+            Add(side, "Generar informe PDF...", () => { var path = AskSave("PDF (*.pdf)|*.pdf", "informe.pdf"); if (path != null) Report(path); });
             Add(side, "Visor de un proyecto (solo lectura)...", Viewer);
             Label(side, "Análisis facial (Shift+clic)");
             Add(side, "Abrir escaneo facial (OBJ/PLY)...", () => { OpenFace(); });
@@ -197,10 +203,8 @@ namespace ImplantPlan
             busy = false;
         }
 
-        void Report()
+        void Report(string path)
         {
-            var path = AskSave("PDF (*.pdf)|*.pdf", "informe.pdf");
-            if (path == null) return;
             var text = template.Text;
             foreach (var f in fields()) text = text.Replace("{" + f.Key + "}", f.Value);
             var doc = new PdfDocument();
@@ -280,6 +284,23 @@ namespace ImplantPlan
                     check.Checked += (s, e) => v.Children.Add(visual); check.Unchecked += (s, e) => v.Children.Remove(visual);
                     panel.Children.Add(check);
                 }
+                // trabajos de prótesis, coronas y cráneo guardados dentro del proyecto
+                var extra = new List<(string Name, string Data)>();
+                Action<string, System.Text.Json.Nodes.JsonNode> take = (name, node) => { if (node != null) extra.Add((name, node.GetValue<string>())); };
+                if (lr.Project.Denture?["Meshes"] is System.Text.Json.Nodes.JsonObject dm)
+                    foreach (var pair in dm) take("Prótesis " + pair.Key, pair.Value);
+                take("Coronas: escaneo", lr.Project.Cad?["Scan"]);
+                take("Coronas: restauración", lr.Project.Cad?["Result"]);
+                if (lr.Project.Craneo?["Meshes"] is System.Text.Json.Nodes.JsonObject cm)
+                    foreach (var pair in cm) take("Cráneo " + pair.Key, pair.Value);
+                foreach (var item in extra)
+                {
+                    var m = DentureWindow.Decode(item.Data);
+                    var visual = new ModelVisual3D { Content = Model(m, m.T, Color.FromRgb(200, 205, 215)) };
+                    var check = new CheckBox { Content = item.Name };
+                    check.Checked += (s, e) => v.Children.Add(visual); check.Unchecked += (s, e) => v.Children.Remove(visual);
+                    panel.Children.Add(check);
+                }
                 var dock = new DockPanel(); DockPanel.SetDock(panel, Dock.Left); dock.Children.Add(panel); dock.Children.Add(v);
                 new Window { Title = "Visor (solo lectura): " + Path.GetFileName(d.FileName), Width = 900, Height = 650, Content = dock, Owner = this }.Show();
                 v.ZoomExtents();
@@ -311,6 +332,25 @@ namespace ImplantPlan
                 if (file != null)
                 {
                     var image = new BitmapImage(); image.BeginInit(); image.CacheOption = BitmapCacheOption.OnLoad; image.UriSource = new Uri(Path.GetFullPath(file)); image.EndInit();
+                    faceTexture = new ImageBrush(image) { ViewportUnits = BrushMappingMode.Absolute, TileMode = TileMode.Tile };
+                    faceUv = t.Uv.Select(u => new Point(u.X, 1 - u.Y)).ToList();
+                }
+            }
+            else if (d.FileName.EndsWith(".ply", StringComparison.OrdinalIgnoreCase))
+            {
+                bool palette;
+                var t = PlyTexture.Load(d.FileName, out palette);
+                face = t.Mesh;
+                BitmapSource image = null;
+                if (palette)
+                {
+                    var pixels = new byte[64 * 64 * 3];
+                    for (int i = 0; i < 4096; i++) { pixels[3 * i] = (byte)(i / 256 * 16 + 8); pixels[3 * i + 1] = (byte)(i / 16 % 16 * 16 + 8); pixels[3 * i + 2] = (byte)(i % 16 * 16 + 8); }
+                    image = BitmapSource.Create(64, 64, 96, 96, PixelFormats.Rgb24, null, pixels, 64 * 3);
+                }
+                else if (t.Texture != null) image = new BitmapImage(new Uri(Path.GetFullPath(t.Texture)));
+                if (image != null)
+                {
                     faceTexture = new ImageBrush(image) { ViewportUnits = BrushMappingMode.Absolute, TileMode = TileMode.Tile };
                     faceUv = t.Uv.Select(u => new Point(u.X, 1 - u.Y)).ToList();
                 }

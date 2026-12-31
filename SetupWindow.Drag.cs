@@ -97,6 +97,7 @@ namespace ImplantPlan
 
         void InitDrag()
         {
+            view.PreviewMouseMove += (s, e) => { if (grabbed != null) PreviewDrag(e.GetPosition(view)); };
             view.PreviewMouseLeftButtonDown += (s, e) =>
             {
                 if (!busy && Keyboard.Modifiers == ModifierKeys.None && Grab(e.GetPosition(view))) { dragStart = e.GetPosition(view); view.CaptureMouse(); e.Handled = true; return; }

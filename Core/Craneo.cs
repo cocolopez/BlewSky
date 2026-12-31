@@ -64,6 +64,41 @@ namespace ImplantPlan
             return g;
         }
 
+        /// <summary>Pincel: fuerza una esfera (centro en vóxeles originales) a la etiqueta dada.</summary>
+        public static void Paint(Grid3 g, IEnumerable<(int X, int Y, int Z, int Label)> spheres, double radiusMm)
+        {
+            foreach (var s in spheres)
+            {
+                int ci = s.X / g.Step, cj = s.Y / g.Step, ck = s.Z / g.Step;
+                int ri = (int)(radiusMm / g.Sx), rj = (int)(radiusMm / g.Sy), rk = (int)(radiusMm / g.Sz);
+                for (int k = Math.Max(0, ck - rk); k <= Math.Min(g.Z - 1, ck + rk); k++)
+                    for (int j = Math.Max(0, cj - rj); j <= Math.Min(g.Y - 1, cj + rj); j++)
+                        for (int i = Math.Max(0, ci - ri); i <= Math.Min(g.X - 1, ci + ri); i++)
+                        {
+                            double dx = (i - ci) * g.Sx, dy = (j - cj) * g.Sy, dz = (k - ck) * g.Sz;
+                            if (dx * dx + dy * dy + dz * dz <= radiusMm * radiusMm) g.Label[i + g.X * (j + g.Y * k)] = (byte)s.Label;
+                        }
+            }
+        }
+
+        /// <summary>
+        /// Intensidad en un punto (mm) del volumen girado alrededor de su centro. Ángulos en grados:
+        /// cabeceo (eje X), inclinación (eje Y) y giro (eje Z). Fuera del volumen devuelve aire.
+        /// </summary>
+        public static short Sample(Volume v, Matrix4x4 turn, double x, double y, double z)
+        {
+            var c = new Vector3((float)(v.W * v.Sx / 2), (float)(v.H * v.Sy / 2), (float)(v.D * v.Sz / 2));
+            var p = Vector3.Transform(new Vector3((float)x, (float)y, (float)z) - c, turn) + c;
+            int i = (int)Math.Floor(p.X / v.Sx + 0.5), j = (int)Math.Floor(p.Y / v.Sy + 0.5), k = (int)Math.Floor(p.Z / v.Sz + 0.5);
+            return i < 0 || j < 0 || k < 0 || i >= v.W || j >= v.H || k >= v.D ? (short)-1000 : v.Data[i + v.W * (j + v.H * k)];
+        }
+
+        public static Matrix4x4 Turn(double pitch, double roll, double yaw)
+        {
+            const float rad = (float)(Math.PI / 180);
+            return Matrix4x4.CreateRotationX((float)pitch * rad) * Matrix4x4.CreateRotationY((float)roll * rad) * Matrix4x4.CreateRotationZ((float)yaw * rad);
+        }
+
         /// <summary>Malla de una etiqueta, en las mismas coordenadas (mm) que MeshTools.BoneMesh.</summary>
         public static TriMesh Mesh(Grid3 g, int label)
         {
@@ -114,9 +149,9 @@ namespace ImplantPlan
             return r;
         }
 
-        public static readonly string[] Points = { "S", "N", "A", "B", "Po", "Or", "Go", "Me" };
+        public static readonly string[] Points = { "S", "N", "A", "B", "Po", "Or", "Go", "Me", "Pg", "U1i", "U1a", "L1i", "L1a" };
         public static readonly (string Name, double Norm, double Sd)[] Norms =
-            { ("SNA", 82, 2), ("SNB", 80, 2), ("ANB", 2, 2), ("FMA", 25, 4), ("SN-GoMe", 32, 5), ("N-Me mm", 120, 7) };
+            { ("SNA", 82, 2), ("SNB", 80, 2), ("ANB", 2, 2), ("FMA", 25, 4), ("SN-GoMe", 32, 5), ("N-Me mm", 120, 7), ("SNPg", 81, 3), ("U1-SN", 103, 6), ("IMPA", 90, 7), ("Interincisal", 130, 10) };
 
         static double Angle(Vector2 a, Vector2 b)
         {
@@ -130,9 +165,14 @@ namespace ImplantPlan
             Func<string[], bool> has = n => n.All(p.ContainsKey);
             if (has(new[] { "S", "N", "A" })) r["SNA"] = Angle(p["S"] - p["N"], p["A"] - p["N"]);
             if (has(new[] { "S", "N", "B" })) r["SNB"] = Angle(p["S"] - p["N"], p["B"] - p["N"]);
+            if (has(new[] { "S", "N", "Pg" })) r["SNPg"] = Angle(p["S"] - p["N"], p["Pg"] - p["N"]);
             if (r.ContainsKey("SNA") && r.ContainsKey("SNB")) r["ANB"] = r["SNA"] - r["SNB"];
             if (has(new[] { "Po", "Or", "Go", "Me" })) r["FMA"] = Angle(p["Or"] - p["Po"], p["Me"] - p["Go"]);
             if (has(new[] { "S", "N", "Go", "Me" })) r["SN-GoMe"] = Angle(p["N"] - p["S"], p["Me"] - p["Go"]);
+            // incisivos: eje desde el ápice (a) hasta el borde (i)
+            if (has(new[] { "S", "N", "U1i", "U1a" })) r["U1-SN"] = Angle(p["S"] - p["N"], p["U1i"] - p["U1a"]);
+            if (has(new[] { "Go", "Me", "L1i", "L1a" })) r["IMPA"] = Angle(p["Go"] - p["Me"], p["L1i"] - p["L1a"]);
+            if (has(new[] { "U1i", "U1a", "L1i", "L1a" })) r["Interincisal"] = Angle(p["U1a"] - p["U1i"], p["L1a"] - p["L1i"]);
             if (has(new[] { "N", "Me" })) r["N-Me mm"] = Vector2.Distance(p["N"], p["Me"]);
             return r;
         }

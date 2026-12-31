@@ -140,6 +140,8 @@ namespace ImplantPlan
             sp.Children.Add(uniteChk); sp.Children.Add(Row(Tag("Tamaño de vóxel (mm; menor = más fino y más lento):"), voxelBox));
             sp.Children.Add(Row(Btn("Ver el modelo de la etapa actual", PreviewStage, true), Btn("Volver a la vista de dientes", EndPreview)));
             sp.Children.Add(Btn("Exportar los modelos de TODAS las etapas (STL)...", ExportStages, true));
+            sp.Children.Add(Btn("Diseñar y exportar ALINEADORES de todas las etapas...", ExportAligners));
+            sp.Children.Add(Btn("Comparar antes / después", CompareBeforeAfter));
             sp.Children.Add(Btn("Cancelar la exportación", () => { if (cancel != null) cancel.Cancel(); }));
             sp.Children.Add(Lbl("Retenedores (con los dientes en su posición final):"));
             archPick = Combo("Arcada superior", "Arcada inferior");

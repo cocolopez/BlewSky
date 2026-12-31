@@ -37,7 +37,7 @@ namespace ImplantPlan
             var side = new StackPanel { Width = 290, Margin = new Thickness(8) };
             Add(side, "Abrir escaneo...", () => { var m = Open(); if (m != null) { scan = m; units.Clear(); Refresh(); view.ZoomExtents(); } });
             Add(side, "Abrir antagonista...", () => { antagonist = Open() ?? antagonist; Draw(); });
-            foreach (var s in new[] { "Shift+clic: marcar margen (empezá por mesial)", "Shift+clic: empujar/tirar la corona" }) mode.Items.Add(s);
+            foreach (var s in new[] { "Shift+clic: marcar margen (empezá por mesial)", "Shift+clic: empujar/tirar la corona", "Shift+clic: suavizar la corona", "Shift+clic: margen automático (clic arriba del muñón)" }) mode.Items.Add(s);
             mode.SelectedIndex = 0; side.Children.Add(mode); side.Children.Add(snap);
             Add(side, "Nueva unidad sobre muñón", () => New(UnitKind.Munon));
             Add(side, "Nuevo póntico (1 punto)", () => New(UnitKind.Pontico));
@@ -45,6 +45,12 @@ namespace ImplantPlan
             side.Children.Add(list);
             list.SelectionChanged += (s, e) => Draw();
             Add(side, "Quitar último punto", () => { var u = Current(); if (u != null && u.Points.Count > 0) { u.Points.RemoveAt(u.Points.Count - 1); Stale(u); } });
+            Add(side, "Girar mesial al siguiente punto", () =>
+            {
+                var u = Current(); if (u == null || u.Points.Count < 2) return;
+                var first = u.Points[0]; u.Points.RemoveAt(0); u.Points.Add(first); Stale(u);
+                msg.Text = "Mesial es ahora el punto resaltado en naranja.";
+            });
             Add(side, "Usar la vista actual como eje de inserción", () =>
             {
                 var u = Current(); if (u == null) return;
@@ -54,6 +60,15 @@ namespace ImplantPlan
             Add(side, "Diente de biblioteca (STL)...", () => { var u = Current(); var m = u == null ? null : Open(); if (m != null) { u.Library = m; Stale(u); } });
             Add(side, "Ajustar anatomía", () => { var u = Current(); if (u != null && u.Points.Count > 0) { Apply(u); u.Outer = CrownCad.Outer(u, (int)Num("tooth")); result = null; Draw(); } });
             Field(side, "push", "Empujar (+) / tirar (−), mm", "0.2"); Field(side, "radius", "Radio de la herramienta, mm", "1.5");
+            Add(side, "Ajustar contactos automáticamente", () =>
+            {
+                if (scan == null || !units.Any(u => u.Outer != null)) { msg.Text = "Ajustá la anatomía primero."; return; }
+                var dies = units.Where(u => u.Kind == UnitKind.Munon && u.Points.Count > 2).Select(u => u.Points.Aggregate(NVec.Zero, (s, p) => s + p) / u.Points.Count).ToList();
+                var near = CrownCad.Surface(scan).Where(o => !dies.Any(c => NVec.Distance(o.P, c) < 5.5f)).ToList();
+                if (antagonist != null) near.AddRange(CrownCad.Surface(antagonist));
+                int n = units.Where(u => u.Outer != null).Sum(u => CrownCad.Relieve(u.Outer, near));
+                result = null; Draw(); msg.Text = n + " puntos ajustados. Volvé a generar la restauración.";
+            });
             side.Children.Add(map); map.Checked += (s, e) => Draw(); map.Unchecked += (s, e) => Draw();
             Field(side, "gap", "Cemento, mm", "0.06"); Field(side, "margin", "Franja sin espaciador en el margen, mm", "0.8"); Field(side, "min", "Espesor mínimo, mm", "0.8");
             Field(side, "conn", "Sección del conector, mm²", "9"); Field(side, "abase", "Pilar: diámetro base, mm", "4.5"); Field(side, "atop", "Pilar: diámetro superior, mm", "3.5");
@@ -199,7 +214,20 @@ namespace ImplantPlan
             var hit = Viewport3DHelper.FindNearestPoint(view.Viewport, e.GetPosition(view));
             if (hit == null) return;
             var p = new NVec((float)hit.Value.X, (float)hit.Value.Y, (float)hit.Value.Z);
-            if (mode.SelectedIndex == 1)
+            if (mode.SelectedIndex == 2)
+            {
+                if (u.Outer == null) { msg.Text = "Primero tocá Ajustar anatomía."; return; }
+                CrownCad.Smooth(u.Outer, p, (float)Math.Max(0.5, Num("radius"))); result = null;
+            }
+            else if (mode.SelectedIndex == 3)
+            {
+                if (u.Kind != UnitKind.Munon) { msg.Text = "El margen automático es para muñones."; return; }
+                var line = CrownCad.AutoMargin(scan, p, u.Axis);
+                if (line == null) { msg.Text = "No se encontró la línea de terminación; marcala a mano."; return; }
+                u.Points = line; u.Outer = null; result = null; mode.SelectedIndex = 0;
+                msg.Text = "Margen propuesto: revisalo y arrastrá los puntos. El punto naranja es mesial: cambialo con Girar mesial.";
+            }
+            else if (mode.SelectedIndex == 1)
             {
                 if (u.Outer == null) { msg.Text = "Primero tocá Ajustar anatomía."; return; }
                 CrownCad.Push(u.Outer, p, (float)Num("push"), (float)Math.Max(0.3, Num("radius"))); result = null;
@@ -298,7 +326,7 @@ namespace ImplantPlan
                 for (int k = 0; k < 4; k++) if (bands[k].Count > 0) group.Children.Add(Model(m, bands[k], colors[k]));
             }
             if (others != null && shown.Count > 0) msg.Text = deepest < -0.02f ? "Penetración máxima: " + (-deepest).ToString("0.00") + " mm (en violeta)." : "Sin penetración.";
-            if (cur != null) foreach (var p in cur.Points) { var cube = Ibt.Box(p - new NVec(0.25f), p + new NVec(0.25f)); group.Children.Add(Model(cube, cube.T, Colors.Yellow)); }
+            if (cur != null) foreach (var p in cur.Points) { var cube = Ibt.Box(p - new NVec(0.25f), p + new NVec(0.25f)); group.Children.Add(Model(cube, cube.T, p == cur.Points[0] ? Colors.Orange : Colors.Yellow)); }
             scene.Content = group;
         }
     }

@@ -174,6 +174,8 @@ namespace ImplantPlan
                 Lbl("Margen gingival: dibujá una curva CERRADA alrededor del cuello del diente elegido (se pega al surco)."),
                 Btn("Dibujar el margen del diente elegido", () => SetMode(Mode.Margin)),
                 Row(Btn("Aplicar el margen", ApplyMargin, true), Btn("Borrar curva", () => { curve.Clear(); Marks(); })),
+                Btn("Limpiar bordes e islas", () => { if (labels == null) return; Push("Limpiar"); labels = SegmentCleanup.Clean(mesh, labels); AfterChange("Bordes suavizados. Ctrl+Z deshace."); }),
+                Lbl("Atajos: Ctrl+Z / Ctrl+Y, [ y ] cambian el pincel, B pincel de diente, G encía, Esc termina."),
                 Btn("Terminar el modo actual", () => SetMode(Mode.None))));
 
             toothList.Height = 220; toothList.SelectionChanged += (s, e) => { if (listBusy) return; var it = toothList.SelectedItem as ListBoxItem; activeLabel = it == null ? -1 : (int)it.Tag; Rebuild(false); };
@@ -190,6 +192,30 @@ namespace ImplantPlan
         // =====================================================================
         //  Malla, vista y estado
         // =====================================================================
+        /// <summary>Atajos para corregir sin ir al panel.</summary>
+        protected override void OnPreviewKeyDown(KeyEventArgs e)
+        {
+            base.OnPreviewKeyDown(e);
+            if (e.OriginalSource is TextBox || labels == null) return;
+            bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+            if (ctrl && (e.Key == Key.Z || e.Key == Key.Y))
+            {
+                int[] p; string n;
+                if (e.Key == Key.Z ? hist.TryUndo(labels, out p, out n) : hist.TryRedo(labels, out p, out n)) { labels = p; AfterChange(e.Key == Key.Z ? "Deshecho." : "Rehecho."); }
+            }
+            else if (ctrl) return;
+            else if (e.Key == Key.OemOpenBrackets || e.Key == Key.OemCloseBrackets)
+            {
+                double r = Math.Max(0.2, Math.Min(8, Num(brushRadius, 1.5) + (e.Key == Key.OemCloseBrackets ? 0.25 : -0.25)));
+                brushRadius.Text = r.ToString("0.00"); Say("Pincel: " + brushRadius.Text + " mm");
+            }
+            else if (e.Key == Key.B) SetMode(Mode.BrushTooth);
+            else if (e.Key == Key.G) SetMode(Mode.BrushGum);
+            else if (e.Key == Key.Escape) SetMode(Mode.None);
+            else return;
+            e.Handled = true;
+        }
+
         void Say(string m) { msgText.Text = m; }
 
         void UpdateButtons()

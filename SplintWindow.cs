@@ -180,6 +180,7 @@ namespace ImplantPlan
                 Row(Tag("Guía condílea (°):"), condAngle, Tag("Bennett (°):"), bennett),
                 Row(Tag("Distancia entre cóndilos (mm):"), interCond),
                 Btn("Aplicar a la arcada opuesta", ApplyOpening),
+                Btn("Analizar todas las excursiones", AnalyzeExcursions),
                 Lbl("Apertura positiva = la arcada opuesta se aleja a lo largo de la dirección de retiro. Las indentaciones dinámicas barren la protrusiva y las dos laterales hasta el recorrido indicado.")));
 
             // ---- generar ----
@@ -414,6 +415,22 @@ namespace ImplantPlan
         ArticulatorParams ArtParams()
         {
             return new ArticulatorParams { CondylarAngleDeg = Num(condAngle, 35), BennettDeg = Num(bennett, 12), IntercondylarMm = Math.Max(60, Num(interCond, 100)) };
+        }
+
+        /// <summary>Contactos de la férula en céntrica, protrusiva y lateralidades.</summary>
+        void AnalyzeExcursions()
+        {
+            if (splint == null || antagRest == null) { Say("Generá la férula y aplicá la arcada opuesta primero."); return; }
+            var fr = Frame(); bool lower = splintArch.SelectedIndex == 1;
+            var lines = new List<string> { "Céntrica: " + ContactReport.Text(splint, MeshOps.DistanceMap(splint, antagRest, 3.0)) };
+            foreach (var kind in new[] { Excursion.Protrusiva, Excursion.LateralDerecha, Excursion.LateralIzquierda })
+            {
+                var motion = Articulator.MandibleMotion(fr, ArtParams(), kind, Num(excMm, 3));
+                var use = motion;
+                if (lower && !System.Numerics.Matrix4x4.Invert(motion, out use)) use = System.Numerics.Matrix4x4.Identity;
+                lines.Add(kind + ": " + ContactReport.Text(splint, MeshOps.DistanceMap(splint, MeshOps.Transform(antagRest, use), 3.0)));
+            }
+            Say(string.Join("\n", lines));
         }
 
         void ApplyOpening()
