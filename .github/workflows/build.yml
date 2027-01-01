@@ -34,6 +34,13 @@ jobs:
             if ($items.Count -eq 1 -and $items[0].PSIsContainer -and -not (Test-Path (Join-Path $tmp 'ImplantPlan.csproj'))) {
               $items = @(Get-ChildItem -Path $items[0].FullName -Force)
             }
+            # Limpieza: si el zip trae el proyecto completo, se borra lo anterior para no dejar archivos viejos.
+            # Solo se conservan .git, .github y los zip que falten descomprimir.
+            if ($items.Name -contains 'ImplantPlan.csproj') {
+              Get-ChildItem -Path . -Force |
+                Where-Object { $_.Name -ne '.git' -and $_.Name -ne '.github' -and $_.Extension -ne '.zip' } |
+                Remove-Item -Recurse -Force
+            }
             foreach ($it in $items) {
               # el workflow (.github) no se toca: GitHub no permite que un workflow modifique workflows
               if ($it.Name -eq '.github' -or $it.Name -eq '__MACOSX') { continue }
