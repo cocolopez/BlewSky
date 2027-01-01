@@ -1,4 +1,5 @@
 using System;
+using static ImplantPlan.Vista;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -114,7 +115,7 @@ namespace ImplantPlan
         void Add(Panel p, string text, Action act)
         {
             var b = new Button { Content = text, Margin = new Thickness(0, 3, 0, 3), Padding = new Thickness(6, 3, 6, 3) };
-            b.Click += (s, e) => { if (busy) return; try { act(); } catch (Exception ex) { ErrorLog.Add(ex, "Comunicación"); msg.Text = ex.Message; } };
+            b.Click += (s, e) => { if (busy) return; try { act(); } catch (Exception ex) { ErrorLog.Add(ex, "Comunicación"); msg.Text = Mensajes.Explicar(ex); } };
             p.Children.Add(b);
         }
 
@@ -225,7 +226,7 @@ namespace ImplantPlan
                 }
                 catch (System.ComponentModel.Win32Exception) { msg.Text = "No hay ffmpeg: quedó la secuencia PNG en " + dir; }
             }
-            catch (Exception ex) { ErrorLog.Add(ex, "Animación"); msg.Text = ex.Message; }
+            catch (Exception ex) { ErrorLog.Add(ex, "Animación"); msg.Text = Mensajes.Explicar(ex); }
             busy = false;
         }
 
@@ -331,7 +332,7 @@ namespace ImplantPlan
                 new Window { Title = "Visor (solo lectura): " + Path.GetFileName(d.FileName), Width = 900, Height = 650, Content = dock, Owner = this }.Show();
                 v.ZoomExtents();
             }
-            catch (Exception ex) { ErrorLog.Add(ex, "Visor"); msg.Text = ex.Message; }
+            catch (Exception ex) { ErrorLog.Add(ex, "Visor"); msg.Text = Mensajes.Explicar(ex); }
         }
 
         TriMesh Open()
@@ -420,15 +421,6 @@ namespace ImplantPlan
             foreach (var list in new[] { facePts, midline, smile, occlusal })
                 for (int i = 0; i < list.Count; i++) list[i] = t.Apply(list[i]);
             Draw(); view.ZoomExtents(); msg.Text = "Cara alineada.";
-        }
-
-        static GeometryModel3D Model(TriMesh m, IEnumerable<int> tris, Color c)
-        {
-            var g = new MeshGeometry3D();
-            foreach (var v in m.V) g.Positions.Add(new Point3D(v.X, v.Y, v.Z));
-            foreach (int i in tris) g.TriangleIndices.Add(i);
-            var mat = new DiffuseMaterial(new SolidColorBrush(c));
-            return new GeometryModel3D(g, mat) { BackMaterial = mat };
         }
 
         void Draw()

@@ -1,4 +1,5 @@
 using System;
+using static ImplantPlan.Vista;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -88,17 +89,11 @@ namespace ImplantPlan
         void AddButton(Panel p, string text, Action act)
         {
             var b = new Button { Content = text, Margin = new Thickness(0, 3, 0, 3), Padding = new Thickness(6, 3, 6, 3) };
-            b.Click += (s, e) => { if (busy) return; try { act(); } catch (Exception ex) { ErrorLog.Add(ex, "IBT"); msg.Text = ex.Message; } };
+            b.Click += (s, e) => { if (busy) return; try { act(); } catch (Exception ex) { ErrorLog.Add(ex, "IBT"); msg.Text = Mensajes.Explicar(ex); } };
             p.Children.Add(b);
         }
 
         static void Field(Panel p, string label, TextBox box) { p.Children.Add(new TextBlock { Text = label, Foreground = Brushes.White }); p.Children.Add(box); }
-
-        static double Num(TextBox b)
-        {
-            double v;
-            return double.TryParse(b.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0;
-        }
 
         void Load()
         {
@@ -167,15 +162,6 @@ namespace ImplantPlan
                 if (m != null) r.Add(m); else msg.Text = "No se pudo apoyar el bracket en el " + p.Fdi + ".";
             }
             return r;
-        }
-
-        static GeometryModel3D Model(TriMesh m, Color c)
-        {
-            var g = new MeshGeometry3D();
-            foreach (var v in m.V) g.Positions.Add(new Point3D(v.X, v.Y, v.Z));
-            foreach (int i in m.T) g.TriangleIndices.Add(i);
-            var mat = new DiffuseMaterial(new SolidColorBrush(c));
-            return new GeometryModel3D(g, mat) { BackMaterial = mat };
         }
 
         void Draw()
@@ -255,7 +241,7 @@ namespace ImplantPlan
             bool rib = reinforce.IsChecked == true;
             busy = true; msg.Text = "Generando la cubeta, puede tardar...";
             try { tray = await Task.Run(() => Ibt.OpenWindows(Ibt.Tray(teeth, br, g, th, rel, cut, axis, reinforce: rib), teeth, open, axis)); Draw(); msg.Text = "Cubeta lista."; }
-            catch (Exception ex) { ErrorLog.Add(ex, "IBT: cubeta"); msg.Text = ex.Message; }
+            catch (Exception ex) { ErrorLog.Add(ex, "IBT: cubeta"); msg.Text = Mensajes.Explicar(ex); }
             busy = false;
         }
 

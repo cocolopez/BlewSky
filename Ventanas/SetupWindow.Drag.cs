@@ -1,3 +1,4 @@
+using static ImplantPlan.Vista;
 using System;
 using System.Collections.Generic;
 using System.Windows.Media;

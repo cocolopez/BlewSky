@@ -37,6 +37,10 @@
   <!-- la carpeta tests es un proyecto aparte -->
   <ItemGroup>
     <Compile Remove="tests\**" />
+    <!-- en la raíz solo va el código de las ventanas XAML; se ignoran copias de la organización anterior -->
+    <Compile Remove="*.cs" />
+    <Compile Include="*.xaml.cs" />
+    <Compile Remove="Core\*.cs" />
     <None Remove="tests\**" />
   </ItemGroup>
   <!-- en GitHub Actions, si falla una prueba no se publica -->

@@ -1,4 +1,5 @@
 using System;
+using static ImplantPlan.Vista;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -107,7 +108,7 @@ namespace ImplantPlan
         void Add(Panel p, string text, Action act)
         {
             var b = new Button { Content = text, Margin = new Thickness(0, 3, 0, 3), Padding = new Thickness(6, 3, 6, 3) };
-            b.Click += (s, e) => { if (busy) return; try { act(); } catch (Exception ex) { ErrorLog.Add(ex, "CAD"); msg.Text = ex.Message; } };
+            b.Click += (s, e) => { if (busy) return; try { act(); } catch (Exception ex) { ErrorLog.Add(ex, "CAD"); msg.Text = Mensajes.Explicar(ex); } };
             p.Children.Add(b);
         }
 
@@ -117,7 +118,7 @@ namespace ImplantPlan
             p.Children.Add(box[key] = new TextBox { Text = value });
         }
 
-        double Num(string key) { double v; return double.TryParse(box[key].Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
+        double Num(string key) { return Vista.Num(box[key]); }
         CrownUnit Current() { return list.SelectedIndex >= 0 && list.SelectedIndex < units.Count ? units[list.SelectedIndex] : null; }
         void Stale(CrownUnit u) { u.Outer = null; result = null; Draw(); }
         void Apply(CrownUnit u) { u.Height = (float)Math.Max(2, Num("height")); u.Sx = (float)Math.Max(0.3, Num("sx")); u.Sy = (float)Math.Max(0.3, Num("sy")); }
@@ -258,7 +259,7 @@ namespace ImplantPlan
             var set = units.ToList(); int tooth = (int)Num("tooth");
             busy = true; msg.Text = "Generando, puede tardar...";
             try { result = await Task.Run(() => CrownCad.Build(scan, set, prm, tooth)); Draw(); msg.Text = "Restauración lista."; }
-            catch (Exception ex) { ErrorLog.Add(ex, "CAD: generar"); msg.Text = ex.Message; }
+            catch (Exception ex) { ErrorLog.Add(ex, "CAD: generar"); msg.Text = Mensajes.Explicar(ex); }
             busy = false;
         }
 
@@ -273,15 +274,6 @@ namespace ImplantPlan
                 for (int i = 0; i < units.Count; i++)
                     if (units[i].Abutment != null) MeshTools.WriteStl(Path.Combine(Path.GetDirectoryName(d.FileName), "pilar_" + (i + 1) + ".stl"), units[i].Abutment, "pilar");
             msg.Text = "STL guardado.";
-        }
-
-        static GeometryModel3D Model(TriMesh m, IEnumerable<int> tris, Color c)
-        {
-            var g = new MeshGeometry3D();
-            foreach (var v in m.V) g.Positions.Add(new Point3D(v.X, v.Y, v.Z));
-            foreach (int i in tris) g.TriangleIndices.Add(i);
-            var mat = new DiffuseMaterial(new SolidColorBrush(c));
-            return new GeometryModel3D(g, mat) { BackMaterial = mat };
         }
 
         void Draw()

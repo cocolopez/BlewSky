@@ -182,6 +182,62 @@ static class Pruebas
             return w.Count == 8 && w.Max(p => p.Z) - w.Min(p => p.Z) < 0.1f && br[3].Separacion > br[2].Separacion + 0.3;
         });
 
+        Caso("distancia entre segmentos: cruzados, paralelos y de largo cero", () =>
+            Cerca(Seguridad.Distancia(new(-1, 0, 0), new(1, 0, 0), new(0, -1, 2), new(0, 1, 2)), 2, 0.001)
+            && Cerca(Seguridad.Distancia(Vector3.Zero, new(10, 0, 0), new(12, 0, 0), new(20, 0, 0)), 2, 0.001)
+            && Cerca(Seguridad.Distancia(Vector3.Zero, Vector3.Zero, new(3, 4, 0), new(3, 4, 0)), 5, 0.001));
+        Caso("eje del implante: ida y vuelta en los dos maxilares", () =>
+        {
+            foreach (var eje in new[] { new Vector3(0.2f, -0.1f, 1), new Vector3(-0.3f, 0.25f, -1) })
+            {
+                double tx, ty; bool inferior;
+                ScanBody.Inclinacion(eje, out tx, out ty, out inferior);
+                // la misma fórmula que usa el implante para su eje
+                var d = Vector3.Normalize(new((float)Math.Tan(ty * Math.PI / 180), (float)Math.Tan(tx * Math.PI / 180), inferior ? -1 : 1));
+                if (Vector3.Distance(d, Vector3.Normalize(eje)) > 0.001f) return false;
+            }
+            return true;
+        });
+        Caso("seguridad: sin implantes o con el nervio de un solo punto no hay avisos ni errores", () =>
+        {
+            var ninguno = new List<(Vector3, Vector3, double)>();
+            var uno = new List<(Vector3, Vector3, double)> { (Vector3.Zero, new(0, 0, 10), 4.0) };
+            return Seguridad.Revisar(ninguno, new List<Vector3>()).Count == 0 && Seguridad.Revisar(uno, new[] { Vector3.Zero }).Count == 0;
+        });
+        Caso("catálogo CSV: líneas vacías, comentarios y medidas imposibles", () =>
+        {
+            var errores = new List<string>();
+            var l = CatalogCsv.Parse(new[] { "", "# nota", "marca;modelo;diametros;largos;conico;fuente", "A", "A;B;99;8;no;x", "A;B;4;-1;no;x" }, errores);
+            return l.Count == 0 && errores.Count == 3;
+        });
+        Caso("sugerencia: diente muy angosto no propone nada", () =>
+            Sugerencia.Medidas(p => 700f, Vector3.Zero, -Vector3.UnitZ, new[] { 3.5 }, new[] { 8.0 },
+                new List<(Vector3, Vector3, double)>(), new List<Vector3>(), 4).Count == 0);
+
+        Caso("guardado: el caso se reabre con el plan, los trabajos y las mallas", () =>
+        {
+            var ruta = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "prueba_" + Guid.NewGuid().ToString("N") + ".bsproj");
+            var p = new BsProject();
+            p.Plan = System.Text.Json.Nodes.JsonNode.Parse("{\"x\":1.5,\"nombre\":\"Muñoz\"}");
+            p.Denture = System.Text.Json.Nodes.JsonNode.Parse("{\"a\":1}");
+            p.Cad = System.Text.Json.Nodes.JsonNode.Parse("{\"b\":2}");
+            p.Craneo = System.Text.Json.Nodes.JsonNode.Parse("{\"c\":3}");
+            p.Meshes.Add(new BsMesh { Id = "guide", Role = "guide", Name = "Guía" });
+            var malla = Ibt.Box(new(-1.5f, 0, 2), new(3, 4, 5));
+            try
+            {
+                BsProjectFile.Save(ruta, p, new Dictionary<string, TriMesh> { { "guide", malla } });
+                var r = BsProjectFile.Load(ruta);
+                var m = r.Meshes["guide"];
+                return r.Project.Plan.ToJsonString() == p.Plan.ToJsonString() && r.Project.Denture != null && r.Project.Cad != null && r.Project.Craneo != null
+                    && m.T.Count == malla.T.Count && Cerca(m.V.Min(v => v.X), -1.5, 0.001) && Cerca(m.V.Max(v => v.Z), 5, 0.001);
+            }
+            finally { System.IO.File.Delete(ruta); }
+        });
+        Caso("mensajes: explica el archivo faltante y respeta los propios", () =>
+            Mensajes.Explicar(new System.IO.FileNotFoundException()).StartsWith("No se encontró")
+            && Mensajes.Explicar(new InvalidOperationException("Abrí el reborde.")) == "Abrí el reborde.");
+
         Console.WriteLine((total - fallas) + " de " + total + " pruebas correctas.");
         return fallas == 0 ? 0 : 1;
     }

@@ -98,7 +98,7 @@ namespace ImplantPlan
                     w.Close();
                     SetStatus("Implante colocado desde el scan body (error " + fit.Item2.ToString("0.00") + " mm). Verificalo en los cortes.");
                 }
-                catch (Exception ex) { ErrorLog.Add(ex, "Scan body"); msg.Text = ex.Message; go.IsEnabled = true; }
+                catch (Exception ex) { ErrorLog.Add(ex, "Scan body"); msg.Text = Mensajes.Explicar(ex); go.IsEnabled = true; }
             };
             count(); w.ShowDialog();
         }

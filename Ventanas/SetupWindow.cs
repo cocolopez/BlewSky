@@ -1,3 +1,4 @@
+using static ImplantPlan.Vista;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -121,15 +122,9 @@ namespace ImplantPlan
         TextBlock Lbl(string t) { return new TextBlock { Text = t, Margin = new Thickness(0, 6, 0, 2), TextWrapping = TextWrapping.Wrap, Foreground = dimBrush }; }
         TextBox Box(string v, double w = 60) { return new TextBox { Text = v, Width = w, Margin = new Thickness(0, 0, 6, 0), VerticalContentAlignment = VerticalAlignment.Center }; }
         ComboBox Combo(params string[] items) { var c = new ComboBox { Margin = new Thickness(0, 2, 6, 2), MinWidth = 130 }; foreach (var i in items) c.Items.Add(i); c.SelectedIndex = 0; return c; }
-        StackPanel Row(params UIElement[] els) { var p = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) }; foreach (var e in els) p.Children.Add(e); return p; }
         TextBlock Tag(string t) { return new TextBlock { Text = t, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) }; }
         CheckBox Chk(string t, bool v) { return new CheckBox { Content = t, IsChecked = v, Foreground = txtBrush, Margin = new Thickness(0, 4, 0, 2) }; }
         TabItem Tab(string header, UIElement content) { return new TabItem { Header = header, Content = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(6) } }; }
-        static double Num(TextBox t, double def)
-        {
-            double v;
-            return double.TryParse((t.Text ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : def;
-        }
         static string F(double v) { return v.ToString("0.##", CultureInfo.InvariantCulture); }
         void Say(string m) { msgText.Text = m; }
 
@@ -138,19 +133,10 @@ namespace ImplantPlan
             return new Matrix3D(m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24, m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44);
         }
 
-        static MeshGeometry3D Geom(TriMesh m)
-        {
-            var g = new MeshGeometry3D(); var pts = new Point3DCollection(m.V.Count);
-            foreach (var v in m.V) pts.Add(new Point3D(v.X, v.Y, v.Z));
-            g.Positions = pts; g.TriangleIndices = new Int32Collection(m.T);
-            return g;
-        }
 
-        static GeometryModel3D Solid(TriMesh m, Color c) { var mat = new DiffuseMaterial(new SolidColorBrush(c)); return new GeometryModel3D(Geom(m), mat) { BackMaterial = mat }; }
 
         IEnumerable<SetupEngine> Engines() { if (upEng != null) yield return upEng; if (loEng != null) yield return loEng; }
 
-        SetupEngine EngineOf(int fdi) { return vis.ContainsKey(fdi) ? vis[fdi].Eng : null; }
 
         void UpdateButtons() { undoBtn.IsEnabled = hist.CanUndo; redoBtn.IsEnabled = hist.CanRedo; }
 

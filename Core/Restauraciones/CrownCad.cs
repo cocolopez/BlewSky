@@ -196,26 +196,6 @@ namespace ImplantPlan
             return r;
         }
 
-        static TriMesh Revolve(Vector3 from, Vector3 axis, float r0, float r1, float length)
-        {
-            var z = Vector3.Normalize(axis);
-            var x = Vector3.Normalize(Vector3.Cross(z, Math.Abs(z.X) < 0.9f ? Vector3.UnitX : Vector3.UnitY)); var y = Vector3.Cross(z, x);
-            const int S = 32; var m = new TriMesh();
-            for (int k = 0; k < 2; k++)
-                for (int i = 0; i < S; i++)
-                {
-                    double a = 2 * Math.PI * i / S;
-                    m.V.Add(from + z * (k * length) + (x * (float)Math.Cos(a) + y * (float)Math.Sin(a)) * (k == 0 ? r0 : r1));
-                }
-            m.V.Add(from); m.V.Add(from + z * length);
-            for (int i = 0; i < S; i++)
-            {
-                int j = (i + 1) % S;
-                m.T.AddRange(new[] { i, j, S + j, i, S + j, S + i, 2 * S, j, i, 2 * S + 1, S + i, S + j });
-            }
-            return m;
-        }
-
         /// <summary>Empuja (+) o tira (−) la superficie cerca de un punto, a lo largo de la normal.</summary>
         public static void Push(TriMesh m, Vector3 at, float amount, float radius)
         {
@@ -297,11 +277,11 @@ namespace ImplantPlan
                 if (u.Kind == UnitKind.Implante)
                 {
                     var top = u.Points[0];
-                    u.Abutment = MeshOps.BooleanMany(new[] { Revolve(top, z, (float)p.AbBase / 2, (float)p.AbTop / 2, (float)p.AbHeight) },
-                        new[] { Revolve(top - z, z, (float)p.Screw / 2, (float)p.Screw / 2, (float)p.AbHeight + 2) }, p.Voxel);
+                    u.Abutment = MeshOps.BooleanMany(new[] { Solidos.Cilindro(top, z, (float)p.AbBase / 2, (float)p.AbTop / 2, (float)p.AbHeight) },
+                        new[] { Solidos.Cilindro(top - z, z, (float)p.Screw / 2, (float)p.Screw / 2, (float)p.AbHeight + 2) }, p.Voxel);
                     float g = (float)p.Gap;
-                    sub.Add(Revolve(top - z * 0.5f, z, (float)p.AbBase / 2 + g, (float)p.AbTop / 2 + g, (float)p.AbHeight + 0.5f + g));
-                    sub.Add(Revolve(top, z, (float)p.Screw / 2, (float)p.Screw / 2, 25));   // chimenea de acceso
+                    sub.Add(Solidos.Cilindro(top - z * 0.5f, z, (float)p.AbBase / 2 + g, (float)p.AbTop / 2 + g, (float)p.AbHeight + 0.5f + g));
+                    sub.Add(Solidos.Cilindro(top, z, (float)p.Screw / 2, (float)p.Screw / 2, 25));   // chimenea de acceso
                     continue;
                 }
                 u.Die = Die(scan, u);
@@ -320,7 +300,7 @@ namespace ImplantPlan
             {
                 Vector3 a = Mid(units[i]), b = Mid(units[i + 1]);
                 float r = (float)Math.Sqrt(p.Connector / Math.PI);
-                var link = Revolve(a, b - a, r, r, Vector3.Distance(a, b));
+                var link = Solidos.Cilindro(a, b - a, r, r, Vector3.Distance(a, b));
                 // sección ovalada, más alta que ancha, con la misma área
                 var dir = Vector3.Normalize(b - a); var high = Vector3.Normalize(units[i].Axis - dir * Vector3.Dot(units[i].Axis, dir));
                 var wide = Vector3.Cross(dir, high);

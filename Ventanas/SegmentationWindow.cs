@@ -1,3 +1,4 @@
+using static ImplantPlan.Vista;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -119,19 +120,12 @@ namespace ImplantPlan
         }
         TextBlock Lbl(string t) { return new TextBlock { Text = t, Margin = new Thickness(0, 6, 0, 2), TextWrapping = TextWrapping.Wrap, Foreground = dimBrush }; }
         TextBox Box(string v, double w = 56) { return new TextBox { Text = v, Width = w, Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center }; }
-        ComboBox Combo(params string[] items) { var c = new ComboBox { Margin = new Thickness(0, 2, 8, 2), MinWidth = 150 }; foreach (var i in items) c.Items.Add(i); c.SelectedIndex = 0; return c; }
-        StackPanel Row(params UIElement[] els) { var p = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) }; foreach (var e in els) p.Children.Add(e); return p; }
         TextBlock Tag(string t) { return new TextBlock { Text = t, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) }; }
         Expander Sec(string title, bool open, params UIElement[] content)
         {
             var sp = new StackPanel { Margin = new Thickness(8, 4, 4, 10) };
             foreach (var c in content) sp.Children.Add(c);
             return new Expander { Header = title, Content = sp, IsExpanded = open, Foreground = txtBrush, Margin = new Thickness(0, 0, 0, 4) };
-        }
-        static double Num(TextBox t, double def)
-        {
-            double v;
-            return double.TryParse((t.Text ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : def;
         }
 
         void BuildSections()

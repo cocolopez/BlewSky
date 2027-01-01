@@ -65,7 +65,7 @@ namespace ImplantPlan
                     var result = await Task.Run(() => PinFijacion.Agregar(before, p, dir, dia, high));
                     history.Push(before); apply(result); msg.Text = "Pin agregado. Revisá los orificios de los manguitos antes de imprimir.";
                 }
-                catch (Exception ex) { ErrorLog.Add(ex, "Pin de fijación"); msg.Text = ex.Message; }
+                catch (Exception ex) { ErrorLog.Add(ex, "Pin de fijación"); msg.Text = Mensajes.Explicar(ex); }
                 working = false;
             };
             w.ShowDialog();

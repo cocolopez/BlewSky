@@ -55,27 +55,10 @@ namespace ImplantPlan
             float pitch = (float)outer + 4, h = (float)height, half = pitch / 2;
             var plate = Ibt.Box(new Vector3(-half, -half, 0), new Vector3(pitch * (Offsets.Length - 1) + half, half, h));
             var holes = new List<TriMesh> { Ibt.Box(new Vector3(-half - 1, -1, -1), new Vector3(-half + 1, 1, h + 1)) };
-            for (int k = 0; k < Offsets.Length; k++) holes.Add(Cylinder(new Vector3(k * pitch, 0, -1), (float)(outer + Offsets[k]) / 2, h + 2));
+            for (int k = 0; k < Offsets.Length; k++) { float r = (float)(outer + Offsets[k]) / 2; holes.Add(Solidos.Cilindro(new Vector3(k * pitch, 0, -1), Vector3.UnitZ, r, r, h + 2, 64)); }
             return MeshOps.BooleanMany(new[] { plate }, holes, 0.1);
         }
 
-        static TriMesh Cylinder(Vector3 from, float r, float length)
-        {
-            const int S = 64; var m = new TriMesh();
-            for (int k = 0; k < 2; k++)
-                for (int i = 0; i < S; i++)
-                {
-                    double a = 2 * Math.PI * i / S;
-                    m.V.Add(from + new Vector3(r * (float)Math.Cos(a), r * (float)Math.Sin(a), k * length));
-                }
-            m.V.Add(from); m.V.Add(from + new Vector3(0, 0, length));
-            for (int i = 0; i < S; i++)
-            {
-                int j = (i + 1) % S;
-                m.T.AddRange(new[] { i, j, S + j, i, S + j, S + i, 2 * S, j, i, 2 * S + 1, S + i, S + j });
-            }
-            return m;
-        }
     }
 
     public static class ContactReport

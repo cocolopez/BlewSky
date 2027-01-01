@@ -45,31 +45,26 @@
                 <Menu Grid.Column="3" HorizontalAlignment="Left" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                     <MenuItem Header="_Archivo">
                         <MenuItem Header="Abrir carpeta del proyecto..." Click="OpenDicom_Click"/>
-                        <MenuItem Header="Implantes paso a paso..." Click="Guia_Click"/>
                         <MenuItem Header="Pacientes..." Click="Pacientes_Click"/>
-                        <MenuItem Header="Pines de fijación en la guía..." Click="Pines_Click"/>
-                        <MenuItem Header="Sugerir medida para el implante seleccionado..." Click="Sugerir_Click"/>
-                        <MenuItem Header="Colocar implante desde scan body..." Click="ScanBody_Click"/>
-                        <MenuItem Header="Convertir el implante seleccionado en acceso endodóntico..." Click="Endo_Click"/>
+                        <MenuItem Header="Abrir proyecto (.bsproj)..." Click="OpenBsProj_Click"/>
+                        <MenuItem Header="Guardar proyecto completo (.bsproj)..." Click="SaveBsProj_Click"/>
+                        <Separator/>
+                        <MenuItem Header="Datos del paciente y profesional..." Click="Patient_Click"/>
                         <MenuItem Header="Imprimir..." Click="Imprimir_Click"/>
                         <MenuItem Header="Informe del caso (PDF)..." Click="InformeCaso_Click"/>
-                        <MenuItem Header="Usar el implante y manguito actuales como predeterminados" Click="GuardarPreferencias_Click"/>
-                        <MenuItem Header="Cargar caso de demostración" Click="Demo_Click"/>
-                        <MenuItem Header="Importar TC del modelo con marcadores..." Click="ImpressionCt_Click"/>
+                        <MenuItem Header="Guardar caso completo (plan, guía, informe, pedido)..." Click="FinishCase_Click"/>
                         <Separator/>
-                        <MenuItem Header="Guardar plan..." Click="SavePlan_Click"/>
                         <MenuItem Header="Abrir plan..." Click="OpenPlan_Click"/>
-                        <MenuItem Header="Guardar proyecto completo (.bsproj)..." Click="SaveBsProj_Click"/>
-                        <MenuItem Header="Abrir proyecto (.bsproj)..." Click="OpenBsProj_Click"/>
+                        <MenuItem Header="Guardar plan..." Click="SavePlan_Click"/>
+                        <MenuItem Header="Importar TC del modelo con marcadores..." Click="ImpressionCt_Click"/>
+                        <MenuItem Header="Cargar caso de demostración" Click="Demo_Click"/>
                         <Separator/>
                         <MenuItem Header="Exportar hueso 3D (STL)..." Click="ExportBone_Click"/>
                         <MenuItem Header="Exportar guía quirúrgica (STL)..." Click="ExportGuide_Click"/>
                         <MenuItem Header="Exportar dientes virtuales (STL)..." Click="ExportCrowns_Click"/>
                         <MenuItem Header="Exportar captura de las vistas (PNG)..." Click="ExportShot_Click"/>
-                        <MenuItem Header="Datos del paciente y profesional..." Click="Patient_Click"/>
-                        <MenuItem Header="Exportar informe (PDF)..." Click="ExportReport_Click"/>
-                        <Separator/>
-                        <MenuItem Header="Guardar caso completo (plan, guía, informe, pedido)..." Click="FinishCase_Click"/>
+                        <MenuItem Header="Informe quirúrgico de implantes (PDF)..." Click="ExportReport_Click"/>
+                        <MenuItem Header="Comunicación, informes y exportación..." Click="Comunicacion_Click"/>
                         <Separator/>
                         <MenuItem Header="Salir" Click="Exit_Click"/>
                     </MenuItem>
@@ -77,36 +72,32 @@
                         <MenuItem Header="Deshacer (Ctrl+Z)" Click="Undo_Click"/>
                         <MenuItem Header="Rehacer (Ctrl+Y)" Click="Redo_Click"/>
                     </MenuItem>
-                    <MenuItem Header="_Herramientas">
-                        <MenuItem Header="Asistente de bienvenida..." Click="Welcome_Click"/>
-                        <MenuItem Header="Editar malla (reparar, recortar, reducir, vaciar)..." Click="EditMesh_Click"/>
+                    <MenuItem Header="_Tratamientos">
                         <MenuItem Header="Diseñar férula oclusal / placa..." Click="Splint_Click"/>
                         <MenuItem Header="Segmentar dientes del escaneo..." Click="Segment_Click"/>
                         <MenuItem Header="Ortodoncia: análisis de las dos arcadas..." Click="Ortho_Click"/>
-                        <MenuItem Header="Importar implantes desde CSV..." Click="ImportCsv_Click"/>
-                        <MenuItem Header="Pieza de prueba de ajuste de manguitos..." Click="FitTest_Click"/>
-                        <MenuItem Header="Verificar una medida del CBCT..." Click="VerifyMeasure_Click"/>
                         <MenuItem Header="Cementado indirecto (IBT)..." Click="Ibt_Click"/>
+                        <Separator/>
                         <MenuItem Header="Prótesis removible..." Click="Denture_Click"/>
                         <MenuItem Header="Coronas y puentes..." Click="Cad_Click"/>
+                        <Separator/>
                         <MenuItem Header="Vía aérea, hueso y cefalometría..." Click="Craneo_Click"/>
-                        <MenuItem Header="Comunicación, informes y exportación..." Click="Comunicacion_Click"/>
-                        <MenuItem Header="Importar biblioteca desde una carpeta (implantes, manguitos, kits)..." Click="ImportLibrary_Click"/>
-                <MenuItem Header="Importar modelo de implante (STL del fabricante)..." Click="ImportModel_Click"/>
-                <MenuItem Header="Pedir modelos a un fabricante (texto)..." Click="RequestModels_Click"/>
-                        <MenuItem Header="Agregar implante..." Click="AddImplant_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Herramientas">
+                        <MenuItem Header="Asistente de bienvenida..." Click="Welcome_Click"/>
+                        <MenuItem Header="Editar malla (reparar, recortar, reducir, vaciar)..." Click="EditMesh_Click"/>
                         <Separator/>
                         <MenuItem Header="Navegar / seleccionar" Click="TbTool_Click" Tag="Nav"/>
-                        <MenuItem Header="Colocar implante" Click="TbTool_Click" Tag="Implant"/>
-                        <MenuItem Header="Trazar nervio" Click="TbTool_Click" Tag="Nerve"/>
-                        <MenuItem Header="Marcar arco dentario" Click="TbTool_Click" Tag="Arch"/>
                         <MenuItem Header="Regla" Click="TbTool_Click" Tag="Ruler"/>
+                        <MenuItem Header="Marcar arco dentario" Click="TbTool_Click" Tag="Arch"/>
+                        <MenuItem Header="Trazar nervio" Click="TbTool_Click" Tag="Nerve"/>
+                        <MenuItem Header="Agujero mentoniano" Click="TbTool_Click" Tag="Mental"/>
+                        <MenuItem Header="Curva de la guía" Click="TbTool_Click" Tag="GuideCurve"/>
                         <MenuItem Header="Corte rotativo (0° a 360°)" Click="RotMenu_Click"/>
                         <MenuItem Header="Segmentar dientes" Click="SegmentTeeth_Click"/>
-                <MenuItem Header="Agujero mentoniano" Click="TbTool_Click" Tag="Mental"/>
-                        <MenuItem Header="Curva de la guía" Click="TbTool_Click" Tag="GuideCurve"/>
                         <Separator/>
                         <MenuItem Header="Calibrar tamaño del vóxel (DICOM)..." Click="CalibrateVoxel_Click"/>
+                        <MenuItem Header="Verificar una medida del CBCT..." Click="VerifyMeasure_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Ver">
                         <MenuItem Header="Restablecer el zoom de todas las vistas" Click="ViewResetAll_Click"/>
@@ -128,27 +119,36 @@
                         <MenuItem Header="Mostrar / ocultar el panel derecho" Click="TogglePanel_Click"/>
                     </MenuItem>
                     <MenuItem x:Name="MenuImplantes" Header="_Implantes">
+                        <MenuItem Header="Implantes paso a paso..." Click="Guia_Click"/>
+                        <Separator/>
                         <MenuItem Header="Agregar implante..." Click="AddImplant_Click"/>
-                        <MenuItem Header="Colocar implante (herramienta)" Click="TbTool_Click" Tag="Implant"/>
-                        <Separator/>
-                        <MenuItem Header="Editar catálogo de implantes" Click="EditCatalog_Click"/>
-                        <MenuItem Header="Recargar catálogo" Click="ReloadCatalog_Click"/>
-                        <Separator/>
+                        <MenuItem Header="Colocar implante" Click="TbTool_Click" Tag="Implant"/>
+                        <MenuItem Header="Sugerir medida para el implante seleccionado..." Click="Sugerir_Click"/>
+                        <MenuItem Header="Colocar implante desde scan body..." Click="ScanBody_Click"/>
+                        <MenuItem Header="Convertir el implante seleccionado en acceso endodóntico..." Click="Endo_Click"/>
                         <MenuItem Header="Eliminar implante seleccionado" Click="DeleteImplant_Click"/>
-                        <Separator/>
-                        <MenuItem Header="Avisos de planificación: distancias..." Click="SafetySettings_Click"/>
-                        <MenuItem Header="Mostrar / ocultar el panel de avisos" Click="ToggleSafety_Click"/>
                         <Separator/>
                         <MenuItem Header="Trazar seno maxilar (3 puntos en los cortes)" Click="TraceSinus_Click"/>
                         <MenuItem Header="Trazar fosa nasal (3 puntos en los cortes)" Click="TraceNasal_Click"/>
                         <MenuItem Header="Quitar trazados de seno y fosa nasal" Click="ClearCavities_Click"/>
+                        <MenuItem Header="Avisos de planificación: distancias..." Click="SafetySettings_Click"/>
+                        <MenuItem Header="Mostrar / ocultar el panel de avisos" Click="ToggleSafety_Click"/>
                         <Separator/>
                         <MenuItem x:Name="MenuGuideType" Header="Tipo de guía"/>
+                        <MenuItem Header="Pines de fijación en la guía..." Click="Pines_Click"/>
                         <MenuItem Header="Plano de reducción ósea..." Click="Reduction_Click"/>
                         <MenuItem Header="Plantilla de verificación de la reducción..." Click="ReductionTemplate_Click"/>
                         <MenuItem Header="Guía apilable (niveles con pines)..." Click="Stacked_Click"/>
-                        <Separator/>
                         <MenuItem Header="Kit de fresas y secuencia de fresado..." Click="DrillKit_Click"/>
+                        <MenuItem Header="Pieza de prueba de ajuste de manguitos..." Click="FitTest_Click"/>
+                        <Separator/>
+                        <MenuItem Header="Usar el implante y manguito actuales como predeterminados" Click="GuardarPreferencias_Click"/>
+                        <MenuItem Header="Editar catálogo de implantes" Click="EditCatalog_Click"/>
+                        <MenuItem Header="Recargar catálogo" Click="ReloadCatalog_Click"/>
+                        <MenuItem Header="Importar implantes desde CSV..." Click="ImportCsv_Click"/>
+                        <MenuItem Header="Importar biblioteca desde una carpeta (implantes, manguitos, kits)..." Click="ImportLibrary_Click"/>
+                        <MenuItem Header="Importar modelo de implante (STL del fabricante)..." Click="ImportModel_Click"/>
+                        <MenuItem Header="Pedir modelos a un fabricante (texto)..." Click="RequestModels_Click"/>
                     </MenuItem>
                     <MenuItem x:Name="MenuDientes" Header="_Dientes virtuales">
                         <MenuItem Header="Mostrar / ocultar dientes virtuales en 3D" Click="ToggleOpt_Click" Tag="Crown"/>

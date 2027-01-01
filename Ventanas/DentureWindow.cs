@@ -1,4 +1,5 @@
 using System;
+using static ImplantPlan.Vista;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -112,13 +113,12 @@ namespace ImplantPlan
         void Add(Panel p, string text, Action act)
         {
             var b = new Button { Content = text, Margin = new Thickness(0, 3, 0, 3), Padding = new Thickness(6, 3, 6, 3) };
-            b.Click += (s, e) => { if (busy) return; try { act(); } catch (Exception ex) { ErrorLog.Add(ex, "Prótesis"); msg.Text = ex.Message; } };
+            b.Click += (s, e) => { if (busy) return; try { act(); } catch (Exception ex) { ErrorLog.Add(ex, "Prótesis"); msg.Text = Mensajes.Explicar(ex); } };
             p.Children.Add(b);
         }
 
         static void Field(Panel p, string label, TextBox box) { p.Children.Add(new TextBlock { Text = label, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap }); p.Children.Add(box); }
         static string Text(float v) { return v.ToString(CultureInfo.InvariantCulture); }
-        static double Num(TextBox b) { double v; return double.TryParse(b.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
         DentureTooth Current() { return list.SelectedItem is int ? teeth.FirstOrDefault(t => t.Fdi == (int)list.SelectedItem) : null; }
         void Reset() { basePart = null; teethPart = null; }
 
@@ -313,7 +313,7 @@ namespace ImplantPlan
                 var r = await Task.Run(() => { TriMesh a, c; Denture.Build(b, set, one, out a, out c); return Tuple.Create(a, c); });
                 basePart = r.Item1; teethPart = r.Item2; Draw(); msg.Text = "Prótesis lista.";
             }
-            catch (Exception ex) { ErrorLog.Add(ex, "Prótesis: generar"); msg.Text = ex.Message; }
+            catch (Exception ex) { ErrorLog.Add(ex, "Prótesis: generar"); msg.Text = Mensajes.Explicar(ex); }
             busy = false;
         }
 
@@ -325,15 +325,6 @@ namespace ImplantPlan
             MeshTools.WriteStl(d.FileName, basePart, "base");
             if (teethPart != null) MeshTools.WriteStl(Path.Combine(Path.GetDirectoryName(d.FileName), "protesis_dientes.stl"), teethPart, "dientes");
             msg.Text = "STL guardado.";
-        }
-
-        static GeometryModel3D Model(TriMesh m, Color c)
-        {
-            var g = new MeshGeometry3D();
-            foreach (var v in m.V) g.Positions.Add(new Point3D(v.X, v.Y, v.Z));
-            foreach (int i in m.T) g.TriangleIndices.Add(i);
-            var mat = new DiffuseMaterial(new SolidColorBrush(c));
-            return new GeometryModel3D(g, mat) { BackMaterial = mat };
         }
 
         void Draw()

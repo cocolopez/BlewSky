@@ -1,4 +1,5 @@
 using System;
+using static ImplantPlan.Vista;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -127,11 +128,11 @@ namespace ImplantPlan
         void Add(Panel p, string text, Action act)
         {
             var b = new Button { Content = text, Margin = new Thickness(0, 3, 0, 3), Padding = new Thickness(6, 3, 6, 3) };
-            b.Click += (s, e) => { if (busy) return; try { act(); } catch (Exception ex) { ErrorLog.Add(ex, "Cráneo"); msg.Text = ex.Message; } };
+            b.Click += (s, e) => { if (busy) return; try { act(); } catch (Exception ex) { ErrorLog.Add(ex, "Cráneo"); msg.Text = Mensajes.Explicar(ex); } };
             p.Children.Add(b);
         }
         void Field(Panel p, string key, string label, string value) { p.Children.Add(Label(label)); p.Children.Add(box[key] = new TextBox { Text = value }); }
-        double Num(string key) { double v; return double.TryParse(box[key].Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
+        double Num(string key) { return Vista.Num(box[key]); }
 
         BitmapSource Gray(int w, int h, byte[] data) { return BitmapSource.Create(w, h, 96, 96, PixelFormats.Gray8, null, data, w); }
         static byte Level(double hu) { return (byte)Math.Max(0, Math.Min(255, (hu + 1000) * 255 / 3000)); }
@@ -241,7 +242,7 @@ namespace ImplantPlan
                 meshes["via_aerea"] = air.Mesh; Draw();
                 msg.Text = Report() + (air.Leaks ? "\nATENCIÓN: la región llega al borde del volumen; ajustá los límites o agregá cortes." : "");
             }
-            catch (Exception ex) { ErrorLog.Add(ex, "Vía aérea"); msg.Text = ex.Message; }
+            catch (Exception ex) { ErrorLog.Add(ex, "Vía aérea"); msg.Text = Mensajes.Explicar(ex); }
             busy = false;
         }
 
@@ -263,7 +264,7 @@ namespace ImplantPlan
                 foreach (var r in found) meshes[r.n] = r.Item2;
                 Draw(); msg.Text = found.Count == 0 ? "Las semillas no cayeron en hueso." : "Mallas: " + string.Join(", ", found.Select(r => r.n)) + ".";
             }
-            catch (Exception ex) { ErrorLog.Add(ex, "Segmentación ósea"); msg.Text = ex.Message; }
+            catch (Exception ex) { ErrorLog.Add(ex, "Segmentación ósea"); msg.Text = Mensajes.Explicar(ex); }
             busy = false;
         }
 
@@ -288,15 +289,6 @@ namespace ImplantPlan
                 for (int k = 0; k < 3; k++) group.Children.Add(Model(m, bands[k], c[k]));
             }
             scene.Content = group; view.ZoomExtents();
-        }
-
-        static GeometryModel3D Model(TriMesh m, IEnumerable<int> tris, Color c)
-        {
-            var g = new MeshGeometry3D();
-            foreach (var v in m.V) g.Positions.Add(new Point3D(v.X, v.Y, v.Z));
-            foreach (int i in tris) g.TriangleIndices.Add(i);
-            var mat = new DiffuseMaterial(new SolidColorBrush(c));
-            return new GeometryModel3D(g, mat) { BackMaterial = mat };
         }
 
         void Import()

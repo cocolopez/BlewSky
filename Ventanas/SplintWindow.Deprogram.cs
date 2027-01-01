@@ -1,3 +1,4 @@
+using static ImplantPlan.Vista;
 using System;
 using System.Globalization;
 using System.Threading.Tasks;
@@ -63,7 +64,7 @@ namespace ImplantPlan
                     w.Close(); Refresh(false);
                     Say("Desprogramador agregado. Aplicá la arcada opuesta y analizá las excursiones: solo deberían tocar los incisivos inferiores.");
                 }
-                catch (Exception ex) { ErrorLog.Add(ex, "Desprogramador"); msg.Text = ex.Message; working = false; }
+                catch (Exception ex) { ErrorLog.Add(ex, "Desprogramador"); msg.Text = Mensajes.Explicar(ex); working = false; }
             };
             w.ShowDialog();
         }
