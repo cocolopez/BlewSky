@@ -27,6 +27,8 @@ namespace ImplantPlan
         public double Angulation { get; set; }
         public double Rotation { get; set; }
         public bool Lingual { get; set; }
+        /// <summary>Espacio extra entre base y diente (mm) para que la ranura siga el alambre.</summary>
+        public double Separacion { get; set; }
     }
 
     public static class Ibt
@@ -65,7 +67,7 @@ namespace ImplantPlan
             const float rad = (float)(Math.PI / 180);
             var turn = Quaternion.CreateFromAxisAngle(n, (float)(p.Angulation + p.Type.Angulacion + p.Rotation) * rad);
             var torque = Quaternion.CreateFromAxisAngle(x, (float)p.Type.Torque * rad);
-            var basePoint = point + n * (float)p.Type.Offset;
+            var basePoint = point + n * (float)(p.Type.Offset + p.Separacion);
             var r = new TriMesh();
             foreach (var v in model.V)
                 r.V.Add(basePoint + Vector3.Transform(Vector3.Transform(x * v.X + n * v.Y + z * v.Z, torque), turn));

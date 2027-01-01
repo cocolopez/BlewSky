@@ -157,6 +157,31 @@ static class Pruebas
             return r.Count > 0 && r[0].Diametro == 4.0 && r[0].Largo == 10.0;
         });
 
+        Caso("desprogramador: suma la plataforma hacia oclusal", () =>
+        {
+            var m = Desprogramador.Agregar(Ibt.Box(new(-15, -10, 0), new(15, 10, 2)), new(0, 8, 2), Vector3.UnitZ, Vector3.UnitY, 10, 6, 2, 0);
+            return Cerca(m.V.Max(v => v.Z), 4, 0.3) && m.V.Where(v => v.Z > 3).All(v => Math.Abs(v.X) < 5.4f && v.Y > 2.5f);
+        });
+
+        Caso("alambre: nivela las ranuras y compensa un diente hundido", () =>
+        {
+            var teeth = new List<SetupTooth>(); var br = new List<BracketPlacement>();
+            for (int i = 0; i < 8; i++)
+            {
+                float x = -24.5f + i * 7, y = 30 - x * x / 30;
+                if (i == 3) y -= 1;
+                var c = new Vector3(x, y, 5 + (i % 2) * 0.5f);
+                var outward = Vector3.Normalize(new Vector3(x / 15, 1, 0));
+                teeth.Add(new SetupTooth { Fdi = i + 1, MdWidth = 6, Tip = c + Vector3.UnitZ * 4, MarginCenter = c - Vector3.UnitZ * 4,
+                    Solid = Ibt.Box(c - new Vector3(3, 3, 4), c + new Vector3(3, 3, 4)),
+                    Frame = new ToothFrame { Center = c, Mesial = Vector3.Normalize(Vector3.Cross(outward, Vector3.UnitZ)), Vestibular = outward, Long = Vector3.UnitZ } });
+                br.Add(new BracketPlacement { Fdi = i + 1 });
+            }
+            double max;
+            var w = Alambre.Alinear(teeth, br, Vector3.UnitZ, Vector3.UnitY, out max);
+            return w.Count == 8 && w.Max(p => p.Z) - w.Min(p => p.Z) < 0.1f && br[3].Separacion > br[2].Separacion + 0.3;
+        });
+
         Console.WriteLine((total - fallas) + " de " + total + " pruebas correctas.");
         return fallas == 0 ? 0 : 1;
     }

@@ -30,6 +30,7 @@ namespace ImplantPlan
         List<BracketType> library = new List<BracketType>();
         string libraryDir = "";
         SetupEngine engine; TriMesh tray; bool busy;
+        List<NVec> wire = new List<NVec>();
         readonly CheckBox undercuts = new CheckBox { Content = "Mostrar retenciones y eje de retiro", Foreground = Brushes.White };
         readonly TextBox windowsAt = new TextBox();
         readonly CheckBox reinforce = new CheckBox { Content = "Refuerzo oclusal", Foreground = Brushes.White };
@@ -55,6 +56,14 @@ namespace ImplantPlan
             Field(side, "Angulación, °", angle); Field(side, "Rotación, °", rotation);
             side.Children.Add(lingual);
             AddButton(side, "Aplicar al diente", Apply);
+            AddButton(side, "Alinear brackets al alambre", () =>
+            {
+                if (engine == null || Data.Count == 0) { msg.Text = "Cargá los dientes y colocá los brackets."; return; }
+                double max;
+                wire = Alambre.Alinear(engine.Teeth.ToList(), Data, engine.Occlusal, engine.Frame.Anterior, out max);
+                var kept = wire; Changed(); wire = kept; Draw();
+                msg.Text = "Brackets alineados. Separación máxima de la base: " + max.ToString("0.00") + " mm" + (max > 1.8 ? " (se limitó a 1,8: revisá los dientes más alejados)." : ".");
+            });
             AddButton(side, "Vista oclusal", () => Look(true));
             AddButton(side, "Vista vestibular", () => Look(false));
             Field(side, "Holgura, mm", gap); Field(side, "Espesor, mm", thick); Field(side, "Alivio en encía (desde el margen), mm", relief);
@@ -145,7 +154,7 @@ namespace ImplantPlan
             Changed();
         }
 
-        void Changed() { tray = null; Draw(); if (changed != null) changed(); }
+        void Changed() { tray = null; wire = new List<NVec>(); Draw(); if (changed != null) changed(); }
 
         List<TriMesh> Brackets()
         {
@@ -201,6 +210,13 @@ namespace ImplantPlan
                 }
             }
             foreach (var m in Brackets()) group.Children.Add(Model(m, Color.FromRgb(150, 165, 185)));
+            // alambre: una hilera de cubos pequeños entre ranuras
+            for (int i = 0; i + 1 < wire.Count; i++)
+                for (int k = 0; k < 20; k++)
+                {
+                    var at = NVec.Lerp(wire[i], wire[i + 1], k / 20f);
+                    group.Children.Add(Model(Ibt.Box(at - new NVec(0.22f), at + new NVec(0.22f)), Colors.DimGray));
+                }
             if (tray != null) group.Children.Add(Model(tray, Color.FromArgb(110, 90, 170, 255)));
             scene.Content = group;
         }

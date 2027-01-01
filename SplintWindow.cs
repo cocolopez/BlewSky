@@ -19,7 +19,7 @@ namespace ImplantPlan
     /// Módulo Férulas (ventana construida en código): arcada + límite dibujado + dirección de inserción con mapa de socavados +
     /// cáscara con espesor / holgura / borde / superficie oclusal + dimensión vertical y mapa de contactos. Los algoritmos están en Core/Splint.cs.
     /// </summary>
-    public sealed class SplintWindow : Window
+    public sealed partial class SplintWindow : Window
     {
         enum Pick { None, Border, Ramp }
         enum View { Normal, Socavados, ContactosArcada, ContactosFerula }
@@ -181,6 +181,7 @@ namespace ImplantPlan
                 Row(Tag("Distancia entre cóndilos (mm):"), interCond),
                 Btn("Aplicar a la arcada opuesta", ApplyOpening),
                 Btn("Analizar todas las excursiones", AnalyzeExcursions),
+                Btn("Agregar desprogramador anterior...", Desprogramar),
                 Lbl("Apertura positiva = la arcada opuesta se aleja a lo largo de la dirección de retiro. Las indentaciones dinámicas barren la protrusiva y las dos laterales hasta el recorrido indicado.")));
 
             // ---- generar ----
