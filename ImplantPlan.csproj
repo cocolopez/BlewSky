@@ -28,9 +28,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="fo-dicom" Version="5.*" />
-    <PackageReference Include="fo-dicom.Codecs" Version="5.*" />
-    <PackageReference Include="HelixToolkit.Wpf" Version="2.*" />
+    <!-- versiones fijas: una publicación nueva de una librería no puede romper el build ni cambiar cómo se lee un DICOM -->
+    <PackageReference Include="fo-dicom" Version="5.2.6" />
+    <PackageReference Include="fo-dicom.Codecs" Version="5.16.7" />
+    <PackageReference Include="HelixToolkit.Wpf" Version="2.27.3" />
     <PackageReference Include="PDFsharp-wpf" Version="6.1.1" />
   </ItemGroup>
 
