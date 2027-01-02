@@ -199,7 +199,7 @@ namespace ImplantPlan
         void SetStatus(string s) { StatusText.Text = s; }
 
         async void OpenDicom_Click(object sender, RoutedEventArgs e)
-        {
+        { if (!ConfirmarReemplazo()) return;
             var dlg = new OpenFolderDialog { Title = "Carpeta del proyecto (raíz) o de los cortes DICOM" };
             if (dlg.ShowDialog(this) == true) await OpenProjectAsync(dlg.FolderName);
         }
@@ -225,7 +225,7 @@ namespace ImplantPlan
             finally { IsEnabled = true; }
         }
 
-        async void Demo_Click(object sender, RoutedEventArgs e) { await LoadDemoAsync(); }
+        async void Demo_Click(object sender, RoutedEventArgs e) { if (!ConfirmarReemplazo()) return; await LoadDemoAsync(); }
 
         async Task LoadDemoAsync()
         {
@@ -242,6 +242,7 @@ namespace ImplantPlan
 
         void SetVolume(Volume v)
         {
+            RevisarTrabajosAlCambiarVolumen();
             vol = v;
             stripKey = "";
             implants.Clear(); sel = null; nerve.Clear(); arch.Clear(); curve = null; hasFrame = false;
@@ -746,7 +747,7 @@ namespace ImplantPlan
             double d = DiaCombo.SelectedItem is double ? (double)DiaCombo.SelectedItem : 4.1;
             double l = LenCombo.SelectedItem is double ? (double)LenCombo.SelectedItem : 10;
             ApplyModelToCombos(m, d, l);
-            if (sel != null)
+            if (sel != null && !EndoBloqueado())
             {
                 PushUndo("model");
                 ApplyModelToImplant(sel, m);
@@ -775,7 +776,7 @@ namespace ImplantPlan
 
         void Dim_Changed(object sender, SelectionChangedEventArgs e)
         {
-            if (!ready || updating || sel == null) return;
+            if (!ready || updating || sel == null || EndoBloqueado()) return;
             PushUndo("dim");
             if (DiaCombo.SelectedItem is double) sel.Dia = (double)DiaCombo.SelectedItem;
             if (LenCombo.SelectedItem is double) sel.Len = (double)LenCombo.SelectedItem;
@@ -1294,7 +1295,7 @@ namespace ImplantPlan
         {
             if (!ready || updating) return;
             var s = SleeveCombo.SelectedItem as SleeveModel;
-            if (s == null || sel == null) return;
+            if (s == null || sel == null || EndoBloqueado()) return;
             PushUndo("sleeve");
             ApplySleeve(sel, s);
             SetStatus("Manguito del implante seleccionado: " + s.Name + ". Volvé a generar la guía.");
@@ -1557,6 +1558,7 @@ namespace ImplantPlan
                 NVec? rem = (BlockoutCheck.IsChecked == true && scanW != null) ? (NVec?)InsertionAxis(list, inf) : null;
                 var m = await Task.Run(() => scanW != null ? GuideFromScan.Build(scanW, list, inf, thick, clear, lg, wl, gt, rem, gp != null ? gp.Coverage : 0) : GuideBuilder.Build(v, list, inf, thr, thick, lg, wl, gt, gp));
                 guideMesh = m;
+                FijarFirmaGuia();
                 guideModel = MakeModel(ToGeometry(m), Color.FromArgb(255, 90, 200, 230));
                 Rebuild3D();
                 Tabs.SelectedIndex = 0;
@@ -1579,7 +1581,7 @@ namespace ImplantPlan
         }
 
         void ExportGuide_Click(object sender, RoutedEventArgs e)
-        { if (!ConfirmarSeguridad()) return;
+        { if (!ExigirGuiaVigente() || !ConfirmarSeguridad()) return;
             if (guideMesh == null) { MessageBox.Show(this, "Primero generá la guía quirúrgica."); return; }
             var dlg = new SaveFileDialog { Filter = "STL (*.stl)|*.stl", FileName = "guia_quirurgica.stl" };
             if (dlg.ShowDialog(this) == true) { MeshTools.WriteStl(dlg.FileName, guideMesh, "Guia ImplantPlan"); SetStatus("Exportado: " + dlg.FileName); }
@@ -1736,7 +1738,7 @@ namespace ImplantPlan
         async void OpenPlan_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new OpenFileDialog { Filter = "Plan ImplantPlan (*.iplan)|*.iplan" };
-            if (dlg.ShowDialog(this) != true) return;
+            if (dlg.ShowDialog(this) != true || !ConfirmarReemplazo()) return;
             await OpenPlanFile(dlg.FileName);
         }
 

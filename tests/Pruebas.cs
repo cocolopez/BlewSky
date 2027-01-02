@@ -238,6 +238,15 @@ static class Pruebas
             Mensajes.Explicar(new System.IO.FileNotFoundException()).StartsWith("No se encontró")
             && Mensajes.Explicar(new InvalidOperationException("Abrí el reborde.")) == "Abrí el reborde.");
 
+        Caso("archivo dañado: STL vacío", () => Archivos.Seguro(".stl", new byte[0], ScanReader.Read));
+        Caso("archivo dañado: STL cortado", () => Archivos.Seguro(".stl", Archivos.Stl(100, 3), ScanReader.Read));
+        Caso("archivo dañado: STL que declara millones de triángulos", () => Archivos.Seguro(".stl", Archivos.Stl(uint.MaxValue, 1), ScanReader.Read));
+        Caso("archivo dañado: STL con números no válidos", () => Archivos.Seguro(".stl", Archivos.Stl(2, 2, float.NaN), ScanReader.Read));
+        Caso("archivo dañado: OBJ con índices fuera de rango", () => Archivos.Seguro(".obj", Archivos.Texto("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9\n"), ScanReader.Read));
+        Caso("archivo dañado: PLY con índices fuera de rango", () => Archivos.Seguro(".ply", Archivos.Texto("ply\nformat ascii 1.0\nelement vertex 1\nproperty float x\nproperty float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\nend_header\n0 0 0\n3 0 5 7\n"), ScanReader.Read));
+        Caso("archivo dañado: OBJ facial dañado", () => Archivos.Seguro(".obj", Archivos.Texto("v 0 0\nf 1 2 3\n"), r => TexturedMesh.Load(r).Mesh));
+        Caso("archivo dañado: PLY facial sin cabecera", () => Archivos.Seguro(".ply", Archivos.Texto("cualquier cosa"), r => { bool p; return PlyTexture.Load(r, out p).Mesh; }));
+
         Console.WriteLine((total - fallas) + " de " + total + " pruebas correctas.");
         return fallas == 0 ? 0 : 1;
     }

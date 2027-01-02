@@ -87,6 +87,9 @@ namespace ImplantPlan
             Add(side, "Abrir trabajo...", LoadWork);
             side.Children.Add(msg);
             WindowTools.Attach(this, side, () => busy, () => Capture()?.ToJsonString(), s => Restore(System.Text.Json.Nodes.JsonNode.Parse(s)), view);
+            Action outdated = () => { if (basePart != null) { Reset(); msg.Text = "Cambió un valor: generá de nuevo antes de exportar."; Draw(); } };
+            thick.TextChanged += (s, e) => outdated();
+            foreach (var check in new[] { mono, useOld }) { check.Checked += (s, e) => outdated(); check.Unchecked += (s, e) => outdated(); }
             var root = new DockPanel();
             var scroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             DockPanel.SetDock(scroll, Dock.Left); root.Children.Add(scroll);
@@ -149,6 +152,7 @@ namespace ImplantPlan
         sealed class Work
         {
             public Dictionary<string, string> Meshes { get; set; }
+            public string Library { get; set; }
             public string BasePart { get; set; }
             public string TeethPart { get; set; }
             public List<float[]> Plane { get; set; } public List<float[]> Arch { get; set; } public List<float[]> Border { get; set; }
@@ -194,7 +198,7 @@ namespace ImplantPlan
             foreach (var t in teeth) meshes["tooth" + t.Fdi] = Encode(t.Model);
             return System.Text.Json.JsonSerializer.SerializeToNode(new Work
             {
-                Meshes = meshes, BasePart = basePart == null ? null : Encode(basePart), TeethPart = teethPart == null ? null : Encode(teethPart),
+                Meshes = meshes, Library = libraryDir, BasePart = basePart == null ? null : Encode(basePart), TeethPart = teethPart == null ? null : Encode(teethPart),
                 Plane = Pack(plane), Arch = Pack(arch), Border = Pack(border),
                 Adjust = teeth.ToDictionary(t => t.Fdi, t => new[] { t.Dx, t.Dy, t.Dz, t.Rot }),
                 Values = Boxes().Select(b => b.Text).ToArray(), Checks = Boxes2().Select(c => c.IsChecked == true).ToArray()
@@ -205,6 +209,7 @@ namespace ImplantPlan
         {
             var w = System.Text.Json.JsonSerializer.Deserialize<Work>(node);
             Func<string, TriMesh> read = key => { string s; return w.Meshes.TryGetValue(key, out s) ? Decode(s) : null; };
+            libraryDir = w.Library ?? "";
             ridge = read("ridge"); rim = read("rim"); old = read("old"); antagonist = read("antagonist");
             Unpack(w.Plane, plane); Unpack(w.Arch, arch); Unpack(w.Border, border);
             var values = Boxes(); for (int i = 0; i < Math.Min(values.Length, w.Values.Length); i++) values[i].Text = w.Values[i];

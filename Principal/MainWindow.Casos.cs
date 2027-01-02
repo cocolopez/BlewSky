@@ -13,6 +13,13 @@ namespace ImplantPlan
         static string ArchivoCasos { get { return Path.Combine(AppPaths.DataDir, "casos.json"); } }
         internal static string ArchivoPreferencias { get { return Path.Combine(AppPaths.DataDir, "preferencias.json"); } }
 
+        bool ConfirmarReemplazo()
+        {
+            if (vol == null && implants.Count == 0) return true;
+            return MessageBox.Show(this, "Se va a reemplazar el caso abierto. Los cambios sin guardar se pierden. ¿Continuar?", "Abrir otro caso",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        }
+
         void RegistrarCaso(string path)
         {
             try
@@ -78,6 +85,7 @@ namespace ImplantPlan
                 var path = (string)item.Tag;
                 if (!File.Exists(path)) { MessageBox.Show(w, "El archivo ya no está en " + path); return; }
                 w.Close();
+                if (!ConfirmarReemplazo()) return;
                 await OpenBsProjFile(path);
                 RegistrarCaso(path);
             };

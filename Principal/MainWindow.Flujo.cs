@@ -16,7 +16,20 @@ namespace ImplantPlan
     {
         Window guiaWin;
         bool autoGuardando;
-        static string AutoGuardado { get { return Path.Combine(AppPaths.DataDir, "autoguardado.bsproj"); } }
+        // un archivo por proceso: dos ventanas del programa no se pisan ni se "recuperan" entre sí
+        static string AutoGuardado { get { return Path.Combine(AppPaths.DataDir, "autoguardado-" + System.Diagnostics.Process.GetCurrentProcess().Id + ".bsproj"); } }
+
+        /// <summary>El autoguardado más reciente de un programa que ya no está abierto, o null.</summary>
+        static string AutoGuardadoHuerfano()
+        {
+            if (!Directory.Exists(AppPaths.DataDir)) return null;
+            var mine = System.Diagnostics.Process.GetCurrentProcess();
+            var running = System.Diagnostics.Process.GetProcessesByName(mine.ProcessName).Where(p => p.Id != mine.Id).Select(p => p.Id).ToList();
+            return Directory.GetFiles(AppPaths.DataDir, "autoguardado*.bsproj")
+                .Where(f => !f.EndsWith(".anterior.bsproj"))
+                .Where(f => { int id; return !int.TryParse(Path.GetFileNameWithoutExtension(f).Replace("autoguardado-", ""), out id) || !running.Contains(id); })
+                .OrderByDescending(File.GetLastWriteTime).FirstOrDefault();
+        }
 
         void IniciarFlujo()
         {
@@ -24,7 +37,7 @@ namespace ImplantPlan
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
             timer.Tick += async (s, e) =>
             {
-                if (autoGuardando || !IsEnabled || (vol == null && implants.Count == 0)) return;
+                if (autoGuardando || !IsEnabled || (vol == null && implants.Count == 0 && !HayTrabajos())) return;
                 autoGuardando = true;
                 try
                 {
@@ -43,10 +56,11 @@ namespace ImplantPlan
                 try
                 {
                     // si quedó el archivo, la vez anterior el programa no se cerró normalmente
-                    if (File.Exists(AutoGuardado))
+                    var orphan = AutoGuardadoHuerfano();
+                    if (orphan != null)
                     {
-                        var previous = AutoGuardado + ".anterior.bsproj";
-                        File.Copy(AutoGuardado, previous, true); File.Delete(AutoGuardado);
+                        var previous = Path.Combine(AppPaths.DataDir, "autoguardado.anterior.bsproj");
+                        File.Copy(orphan, previous, true); File.Delete(orphan);
                         var fecha = File.GetLastWriteTime(previous).ToString("dd/MM HH:mm");
                         if (MessageBox.Show(this, "Hay un trabajo sin cerrar del " + fecha + ". ¿Recuperarlo?", "Recuperación", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
                             await OpenBsProjFile(previous);
@@ -94,7 +108,7 @@ namespace ImplantPlan
                 ("4. Importar el escaneo", () => scanOrig != null, "Importar", () => ImportScan_Click(this, new RoutedEventArgs())),
                 ("5. Alinear el escaneo con el CBCT", () => scanAligned, "Alinear", () => AlignScan_Click(this, new RoutedEventArgs())),
                 ("6. Ubicar los implantes", () => implants.Count > 0, "Agregar", () => AddImplant_Click(this, new RoutedEventArgs())),
-                ("7. Generar la guía", () => guideMesh != null, "Generar", () => GenGuide_Click(this, new RoutedEventArgs())),
+                ("7. Generar la guía", () => guideMesh != null && !GuiaDesactualizada(), "Generar", () => GenGuide_Click(this, new RoutedEventArgs())),
                 ("8. Exportar la guía", () => false, "Exportar", () => ExportGuide_Click(this, new RoutedEventArgs())),
                 ("9. Informe", () => false, "Crear", () => ExportReport_Click(this, new RoutedEventArgs()))
             };

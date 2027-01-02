@@ -11,12 +11,15 @@ Usar un caso viejo, sin datos reales de pacientes. Anotar en cada punto: anda, f
 - [ ] Sugerir medida y comprobarla en los cortes.
 - [ ] Scan body: la posición coincide con la real.
 - [ ] Generar la guía, agregar un pin y revisar que los manguitos no cambiaron.
+- [ ] Mover un implante después de generar la guía: no deja exportarla hasta generarla de nuevo.
 - [ ] Acceso endodóntico: el eje queda donde se puso.
 
 ## 2. Guardado
 - [ ] Guardar, cerrar y reabrir: implantes, nervio, manguitos y guía iguales.
 - [ ] Cerrar el programa a la fuerza después de 3 minutos y recuperar.
 - [ ] El paciente aparece en Pacientes.
+- [ ] Abrir otra tomografía con trabajos cargados: pregunta si es el mismo paciente.
+- [ ] Dos ventanas del programa a la vez no se ofrecen recuperar el trabajo de la otra.
 
 ## 3. Fabricación
 - [ ] Imprimir la pieza de prueba de ajuste y elegir la holgura.

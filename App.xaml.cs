@@ -8,6 +8,7 @@ namespace ImplantPlan
 {
     public partial class App : Application
     {
+        bool avisando;
         protected override void OnStartup(StartupEventArgs e)
         {
             // barra de título con los colores del programa en todas las ventanas
@@ -19,6 +20,10 @@ namespace ImplantPlan
             {
                 ErrorLog.Add(a.Exception, "Interfaz");
                 a.Handled = true;
+                if (avisando) return;     // evita una cascada de mensajes
+                avisando = true;
+                MessageBox.Show(Mensajes.Explicar(a.Exception), "Blewsky", MessageBoxButton.OK, MessageBoxImage.Warning);
+                avisando = false;
             };
             try
             {

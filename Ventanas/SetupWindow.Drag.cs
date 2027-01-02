@@ -102,7 +102,7 @@ namespace ImplantPlan
             view.PreviewMouseLeftButtonDown += (s, e) =>
             {
                 if (!busy && Keyboard.Modifiers == ModifierKeys.None && Grab(e.GetPosition(view))) { dragStart = e.GetPosition(view); view.CaptureMouse(); e.Handled = true; return; }
-                if ((Keyboard.Modifiers & (ModifierKeys.Shift | ModifierKeys.Control)) == 0 || !Selected().Any(f => vis.ContainsKey(f))) return;
+                if (busy || (Keyboard.Modifiers & (ModifierKeys.Shift | ModifierKeys.Control)) == 0 || !Selected().Any(f => vis.ContainsKey(f))) return;
                 dragStart = e.GetPosition(view); dragging = true; view.CaptureMouse(); e.Handled = true;
             };
             view.PreviewMouseLeftButtonUp += (s, e) =>

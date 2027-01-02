@@ -78,6 +78,9 @@ namespace ImplantPlan
             AddButton(side, "Exportar STL...", Export);
             side.Children.Add(msg);
             WindowTools.Attach(this, side, () => busy, () => engine == null ? null : JsonSerializer.Serialize(Data), s => { Data.Clear(); Data.AddRange(JsonSerializer.Deserialize<List<BracketPlacement>>(s)); Changed(); }, view);
+            Action outdated = () => { if (tray != null) { tray = null; msg.Text = "Cambió un valor: generá la cubeta de nuevo."; Draw(); } };
+            foreach (var field in new[] { gap, thick, relief, cuts, windowsAt, tiltAp, tiltLat }) field.TextChanged += (s, e) => outdated();
+            reinforce.Checked += (s, e) => outdated(); reinforce.Unchecked += (s, e) => outdated();
             var root = new DockPanel();
             var scroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             DockPanel.SetDock(scroll, Dock.Left); root.Children.Add(scroll);
@@ -151,6 +154,17 @@ namespace ImplantPlan
 
         void Changed() { tray = null; wire = new List<NVec>(); Draw(); if (changed != null) changed(); }
 
+        readonly Dictionary<string, TriMesh> bracketModels = new Dictionary<string, TriMesh>();
+
+        /// <summary>El STL de cada bracket se lee una sola vez; antes se releía en cada redibujo.</summary>
+        TriMesh BracketModel(string path)
+        {
+            if (!File.Exists(path)) return Ibt.Generic();
+            TriMesh m;
+            if (!bracketModels.TryGetValue(path, out m)) bracketModels[path] = m = ScanReader.Read(path);
+            return m;
+        }
+
         List<TriMesh> Brackets()
         {
             var r = new List<TriMesh>();
@@ -158,7 +172,7 @@ namespace ImplantPlan
             {
                 var t = engine.Tooth(p.Fdi);
                 if (t == null) continue;
-                var m = Ibt.Place(t, p, File.Exists(p.Type.Stl) ? ScanReader.Read(p.Type.Stl) : Ibt.Generic());
+                var m = Ibt.Place(t, p, BracketModel(p.Type.Stl));
                 if (m != null) r.Add(m); else msg.Text = "No se pudo apoyar el bracket en el " + p.Fdi + ".";
             }
             return r;

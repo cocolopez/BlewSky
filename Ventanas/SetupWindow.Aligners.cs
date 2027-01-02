@@ -23,6 +23,7 @@ namespace ImplantPlan
             var o = ReadOutput(); var data = Data; var pl = plan; var engs = Engines().ToList();
             var failed = new List<string>(); int written = 0;
             busy = true;
+            var content = (System.Windows.UIElement)Content; content.IsEnabled = false;
             try
             {
                 await Task.Run(() =>
@@ -38,13 +39,14 @@ namespace ImplantPlan
                                 var r = Retainers.RemovableShell(e, data, poses, o, 0.7, 0.05, 0.2);
                                 MeshTools.WriteStl(Path.Combine(dlg.FolderName, name + ".stl"), r.Mesh, name); written++;
                             }
+                            catch (OperationCanceledException) { throw; }
                             catch (Exception ex) { failed.Add(name + ": " + ex.Message); }
                         }
                 });
                 Say(written + " alineadores exportados (0,7 mm de espesor)." + (failed.Count > 0 ? " Fallaron: " + string.Join("; ", failed) : "") + " Revisá cada uno antes de imprimir.");
             }
             catch (Exception ex) { ErrorLog.Add(ex, "Alineadores"); Say(ex.Message); }
-            busy = false;
+            finally { busy = false; content.IsEnabled = true; }
         }
 
         void CompareBeforeAfter()

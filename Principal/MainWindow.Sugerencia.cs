@@ -30,6 +30,7 @@ namespace ImplantPlan
                 if (MessageBox.Show(this, "Sugerido: " + best.Diametro + " x " + best.Largo + " mm." + (rest.Length > 0 ? "\nTambién entran: " + rest + "." : "")
                     + "\n\nSe mantiene la posición y el eje. Verificá en los cortes. ¿Aplicar?", "Sugerencia", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
                 PushUndo();
+                if (item.Model != model.Display) ApplyModelToImplant(item, model);
                 item.Dia = best.Diametro; item.Len = best.Largo;
                 RefreshImplantList(); Select(item); Rebuild3D();
             }

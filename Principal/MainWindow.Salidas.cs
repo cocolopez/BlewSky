@@ -15,7 +15,7 @@ namespace ImplantPlan
         {
             var r = new List<(string Nombre, TriMesh Malla)>();
             if (scanOrig != null) r.Add(("Escaneo", scanAligned && scanXf != null ? scanXf.Apply(scanOrig) : scanOrig));
-            if (guideMesh != null) r.Add(("Guia", guideMesh));
+            if (guideMesh != null && !GuiaDesactualizada()) r.Add(("Guia", guideMesh));
             if (orthoCase?.UpperMesh != null) r.Add(("Arcada superior", orthoCase.UpperMesh));
             if (orthoCase?.LowerMesh != null) r.Add(("Arcada inferior", orthoCase.LowerMesh));
             // resultados guardados de prótesis y coronas
@@ -64,10 +64,10 @@ namespace ImplantPlan
                     if (who.Length == 0) who = "paciente";
                     var p = (PrintProfile)profile.SelectedItem;
                     foreach (var m in chosen)
-                        MeshTools.WriteStl(Path.Combine(d.FolderName, who + "_" + m.Nombre.Replace(' ', '_') + "_" + DateTime.Now.ToString("yyyyMMdd") + ".stl"), PrintPrep.Prepare(m.Malla, p), m.Nombre);
+                        MeshTools.WriteStl(Path.Combine(d.FolderName, who + "_" + m.Nombre.Replace(' ', '_') + "_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".stl"), PrintPrep.Prepare(m.Malla, p), m.Nombre);
                     MessageBox.Show(w, chosen.Count + " STL exportados con el perfil " + p.Name + ".");
                 }
-                catch (Exception ex) { ErrorLog.Add(ex, "Imprimir"); MessageBox.Show(w, ex.Message); }
+                catch (Exception ex) { ErrorLog.Add(ex, "Imprimir"); MessageBox.Show(w, Mensajes.Explicar(ex)); }
             };
             w.Show();
         }
@@ -84,7 +84,7 @@ namespace ImplantPlan
                 report.Close();
                 SetStatus("Informe guardado: " + d.FileName);
             }
-            catch (Exception ex) { ErrorLog.Add(ex, "Informe"); MessageBox.Show(this, ex.Message, "Informe"); }
+            catch (Exception ex) { ErrorLog.Add(ex, "Informe"); MessageBox.Show(this, Mensajes.Explicar(ex), "Informe"); }
         }
     }
 }

@@ -79,6 +79,8 @@ namespace ImplantPlan
             Add(side, "Exportar mock-up (encerado)...", () => Export(true));
             side.Children.Add(msg);
             WindowTools.Attach(this, side, () => busy, () => Capture()?.ToJsonString(), s => { int keep = list.SelectedIndex; Restore(System.Text.Json.Nodes.JsonNode.Parse(s)); list.SelectedIndex = Math.Min(Math.Max(0, keep), units.Count - 1); }, view);
+            foreach (var pair in box.Where(b => b.Key != "push" && b.Key != "radius"))
+                pair.Value.TextChanged += (s, e) => { if (result != null) { result = null; msg.Text = "Cambió un valor: generá de nuevo antes de exportar."; Draw(); } };
             var root = new DockPanel();
             var scroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             DockPanel.SetDock(scroll, Dock.Left); root.Children.Add(scroll);

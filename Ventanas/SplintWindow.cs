@@ -484,6 +484,7 @@ namespace ImplantPlan
                 Say("Férula lista en " + (sw.ElapsedMilliseconds / 1000.0).ToString("0.0") + " s: " + res.Stats + " Volumen " + Math.Abs(res.Stats.Volume).ToString("N0") + " mm³, vóxel " + res.VoxelUsed.ToString("0.00") + " mm. " + res.FitSummary +
                     (res.Warnings.Count > 0 ? " Avisos: " + string.Join(" ", res.Warnings) : "") + " Probala sobre un modelo impreso antes de usarla.");
             }
+            catch (OperationCanceledException) { Say("Generación cancelada."); }
             catch (Exception ex)
             {
                 ErrorLog.Add(ex, "Férulas: generar");

@@ -1,7 +1,7 @@
 ; Instalador de Blewsky (Inno Setup 6). Se compila desde GitHub Actions:
-;   ISCC /DAppVersion=0.2.0 /DSourceDir=<carpeta publish> /DOutDir=<salida> Blewsky.iss
+;   ISCC /DAppVersion=0.3.0 /DSourceDir=<carpeta publish> /DOutDir=<salida> Blewsky.iss
 #ifndef AppVersion
-  #define AppVersion "0.2.0"
+  #define AppVersion "0.3.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\publish"

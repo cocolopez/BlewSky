@@ -9,6 +9,13 @@ namespace ImplantPlan
 
         static bool EsEndo(ImplantItem i) { return i.Model == ModeloEndo; }
 
+        bool EndoBloqueado()
+        {
+            if (sel == null || !EsEndo(sel)) return false;
+            SetStatus("El seleccionado es un acceso endodóntico: para cambiar fresa o profundidad usá Implantes → Convertir en acceso endodóntico.");
+            return true;
+        }
+
         void Endo_Click(object sender, RoutedEventArgs e)
         {
             if (sel == null)

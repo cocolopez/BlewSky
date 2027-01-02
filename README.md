@@ -143,3 +143,10 @@ Servicios sin interfaz, que van a usar los módulos nuevos (ver `docs/CORE.md`):
 ## Aspecto de la interfaz (estilo "Apple")
 La ventana principal usa el aspecto de la versión *bs-apple*: barra de título propia con los botones **rojo / amarillo / verde** (cerrar, minimizar, maximizar), esquinas redondeadas, tarjetas y pestañas tipo píldora, sliders estilo iOS, menús desplegables de vidrio con sombra, botón principal azul (`AccentBtn`) y barra de estado discreta. Los diálogos usan la fuente *Segoe UI Variable* y la barra de título nativa pintada con los colores del programa (`DwmHelper.cs`). El instalador también se actualizó (textos, colores de títulos, imágenes y aviso en RTF).
 Los módulos (Implantes, Ortodoncia, ...) usan las mismas pestañas de píldora (`ModuleTab` en `Theme.xaml`). Detalle de los cambios en `docs/INTERFAZ.md`.
+
+## Novedades 0.3.0
+- Implantes: paso a paso, avisos de nervio, ángulo y hueso, medida sugerida, scan bodies, pines y acceso endodóntico.
+- Nuevos módulos: cementado indirecto, prótesis removible, coronas y puentes, vía aérea y cefalometría.
+- Pacientes, guardado automático, impresión e informe del caso.
+
+Son funciones sin validación clínica. Guía de pruebas: `docs/LISTA-DE-PRUEBAS.md`.

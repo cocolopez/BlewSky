@@ -11,7 +11,7 @@
     <Description>Planificación 3D de implantes</Description>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <RootNamespace>ImplantPlan</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>

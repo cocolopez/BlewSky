@@ -29,6 +29,7 @@ namespace ImplantPlan
             public List<int[]> Paint { get; set; } = new List<int[]>();     // x, y, z, etiqueta
             public Dictionary<string, double[]> Points { get; set; } = new Dictionary<string, double[]>();   // píxeles de la lateral
             public double MmPerPixel { get; set; }
+            public double[] Turn { get; set; }                               // ángulos de la lateral generada
             public string Image { get; set; }                                // lateral importada (base64)
             public Dictionary<string, string> Meshes { get; set; } = new Dictionary<string, string>();
             public Dictionary<string, string> Fields { get; set; } = new Dictionary<string, string>();
@@ -62,7 +63,7 @@ namespace ImplantPlan
             foreach (var s in Craneo.Points) point.Items.Add(s);
             mode.SelectedIndex = tool.SelectedIndex = point.SelectedIndex = 0;
             side.Children.Add(mode); side.Children.Add(slice); side.Children.Add(Label("En los cortes, el clic pone:")); side.Children.Add(tool);
-            Add(side, "Borrar semillas y cortes", () => { st.Seeds.Clear(); st.Cuts.Clear(); st.Paint.Clear(); Show2D(); });
+            Add(side, "Borrar semillas y cortes", () => { st.Seeds.Clear(); st.Cuts.Clear(); st.Paint.Clear(); meshes.Clear(); air = null; Draw(); Show2D(); });
             Add(side, "Deshacer último corte o pincelada", () =>
             {
                 var last = tool.SelectedIndex > 4 ? st.Paint : st.Cuts;
@@ -77,7 +78,7 @@ namespace ImplantPlan
             side.Children.Add(Label("En la lateral, el clic marca:")); side.Children.Add(point);
             Add(side, "Importar lateral (imagen)...", Import);
             Field(side, "pitch", "Orientar lateral: cabeceo, °", "0"); Field(side, "roll", "Orientar lateral: inclinación, °", "0"); Field(side, "yaw", "Orientar lateral: giro, °", "0");
-            Add(side, "Generar lateral desde el CBCT", () => { st.Image = null; st.Points.Clear(); st.MmPerPixel = 0; mode.SelectedIndex = 2; Show2D(); });
+            Add(side, "Generar lateral desde el CBCT", () => { st.Image = null; st.Points.Clear(); st.MmPerPixel = 0; st.Turn = new[] { Num("pitch"), Num("roll"), Num("yaw") }; mode.SelectedIndex = 2; Show2D(); });
             Field(side, "ruler", "Calibrar imagen importada: mm entre S y N", "70");
             Add(side, "Calibrar con S y N", () =>
             {
@@ -152,7 +153,8 @@ namespace ImplantPlan
             double wmm = m == 0 ? vol.W * vol.Sx : vol.H * vol.Sy, hmm = m == 0 ? vol.H * vol.Sy : vol.D * vol.Sz;
             int w = (int)(wmm / pixel), h = (int)(hmm / pixel);
             var data = new byte[w * h];
-            var turn = Craneo.Turn(Num("pitch"), Num("roll"), Num("yaw"));
+            var angles = st.Turn ?? new double[3];
+            var turn = Craneo.Turn(angles[0], angles[1], angles[2]);
             slice.Maximum = m == 0 ? vol.D - 1 : vol.W - 1;
             int at = (int)Math.Min(slice.Value, slice.Maximum);
             Parallel.For(0, h, y =>

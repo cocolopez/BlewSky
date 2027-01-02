@@ -13,9 +13,12 @@ namespace ImplantPlan
         public static TriMesh Read(string path)
         {
             string ext = Path.GetExtension(path).ToLowerInvariant();
-            if (ext == ".ply") return ReadPly(path);
-            if (ext == ".obj") return ReadObj(path);
-            return StlReader.Read(path);
+            var m = ext == ".ply" ? ReadPly(path) : ext == ".obj" ? ReadObj(path) : StlReader.Read(path);
+            // un archivo dañado puede traer coordenadas imposibles que después rompen los cálculos
+            foreach (var v in m.V)
+                if (!float.IsFinite(v.X) || !float.IsFinite(v.Y) || !float.IsFinite(v.Z))
+                    throw new InvalidDataException("El archivo tiene coordenadas no válidas.");
+            return m;
         }
 
         sealed class Welder

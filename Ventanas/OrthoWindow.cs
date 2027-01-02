@@ -152,6 +152,15 @@ namespace ImplantPlan
                 Mouse.OverrideCursor = Cursors.Wait; Say("Leyendo el archivo...");
                 string p = dlg.FileName;
                 var m = await Task.Run(() => ScanReader.Read(p));
+                // otra arcada en el mismo lugar: los movimientos y brackets de la anterior no le corresponden
+                if ((upper ? cs.UpperMesh : cs.LowerMesh) != null)
+                {
+                    if (MessageBox.Show(this, "Se reemplaza la arcada y se descartan el setup y los brackets hechos sobre las arcadas actuales. ¿Continuar?",
+                        "Reemplazar arcada", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                    if (setupWin != null) setupWin.Close();
+                    cs.Setup = new SetupData();
+                }
+                last = null;     // el análisis anterior deja de valer
                 if (upper) { cs.UpperMesh = m; cs.UpperName = Path.GetFileName(p); cs.UpperSeg = null; }
                 else { cs.LowerMesh = m; cs.LowerName = Path.GetFileName(p); cs.LowerSeg = null; }
                 last = null;

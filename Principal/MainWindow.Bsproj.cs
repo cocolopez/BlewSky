@@ -41,9 +41,9 @@ namespace ImplantPlan
                     Width = vol.W, Height = vol.H, Depth = vol.D, VoxelX = vol.Sx, VoxelY = vol.Sy, VoxelZ = vol.Sz
                 };
             p.Plan = JsonSerializer.SerializeToNode(BuildPlan());
-            if (dentureWin != null) dentureWork = dentureWin.Capture();
+            if (dentureWin != null) dentureWork = dentureWin.Capture() ?? dentureWork;
             p.Denture = dentureWork == null ? null : dentureWork.DeepClone();
-            if (cadWin != null) cadWork = cadWin.Capture();
+            if (cadWin != null) cadWork = cadWin.Capture() ?? cadWork;
             p.Cad = cadWork == null ? null : cadWork.DeepClone();
             if (craneoWin != null) craneoWork = craneoWin.Capture();
             p.Craneo = craneoWork == null ? null : craneoWork.DeepClone();
@@ -59,7 +59,7 @@ namespace ImplantPlan
                 }
                 p.Meshes.Add(e); meshes[e.Id] = scanOrig;
             }
-            if (guideMesh != null)
+            if (!GuiaDesactualizada() && guideMesh != null)
             {
                 p.Meshes.Add(new BsMesh { Id = "guide", Role = "guide", Name = "Guía quirúrgica" });
                 meshes["guide"] = guideMesh;
@@ -116,7 +116,7 @@ namespace ImplantPlan
         async void OpenBsProj_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new OpenFileDialog { Filter = "Proyecto Blewsky (*.bsproj)|*.bsproj" };
-            if (dlg.ShowDialog(this) != true) return;
+            if (dlg.ShowDialog(this) != true || !ConfirmarReemplazo()) return;
             await OpenBsProjFile(dlg.FileName);
             RegistrarCaso(dlg.FileName);
         }
@@ -128,6 +128,7 @@ namespace ImplantPlan
             {
                 SetStatus("Leyendo el proyecto...");
                 IsEnabled = false;
+                CerrarTrabajos();     // los del proyecto que se abre se cargan más abajo
                 lr = await Task.Run(() => BsProjectFile.Load(path));
             }
             catch (Exception ex)
@@ -247,6 +248,7 @@ namespace ImplantPlan
                 ApplyModule(target);
 
                 Rebuild3D();
+                FijarFirmaGuia();
                 if (guideMesh != null) View3D.ZoomExtents();
                 string warn = lr.Warnings.Count > 0 ? " Avisos: " + string.Join(" ", lr.Warnings) : "";
                 SetStatus("Proyecto abierto: " + path + "." + moduleMsg + warn);

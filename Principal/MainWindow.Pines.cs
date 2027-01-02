@@ -17,6 +17,7 @@ namespace ImplantPlan
         void Pines_Click(object sender, RoutedEventArgs e)
         {
             if (guideMesh == null) { MessageBox.Show(this, "Primero generá la guía."); return; }
+            if (!ExigirGuiaVigente()) return;
             var view = new HelixViewport3D(); view.Children.Add(new DefaultLights());
             var model = new ModelVisual3D { Content = MakeModel(ToGeometry(guideMesh), Color.FromArgb(255, 90, 200, 230)) };
             view.Children.Add(model);
